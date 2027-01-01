@@ -3,3 +3,5 @@ desktop/_tool/
 desktop/_icon/
 *.zip
 pages-deploy/.wrangler/
+.wrangler/
+_dev.log
