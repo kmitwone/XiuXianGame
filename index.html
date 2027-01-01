@@ -262,6 +262,27 @@ button{font-family:inherit; cursor:pointer;}
   background:rgba(232,197,122,.1); color:var(--gold); font-size:11px; white-space:nowrap;
 }
 .buildCard .btnUp:disabled{opacity:.35; cursor:not-allowed; border-color:var(--line); color:var(--dim); background:none;}
+/* ===== 天下（多人互动） ===== */
+.bossCard{
+  border:1px solid rgba(255,122,107,.5); border-radius:10px; background:linear-gradient(160deg,#241520,#1a1220);
+  padding:12px 14px; margin-bottom:14px;
+}
+.bossCard .row1{display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;}
+.bossCard .bname{font-size:15px; color:var(--red); font-weight:bold; letter-spacing:1px;}
+.bossCard .bhp{font-size:12px; color:var(--dim);}
+.bossBar{height:14px; background:#0a0c10; border:1px solid var(--line); border-radius:7px; overflow:hidden; margin-bottom:8px;}
+.bossFill{height:100%; width:100%; background:linear-gradient(90deg,#e04a3a,#ff9a4d); transition:width .4s;}
+.bossCard .bdesc{font-size:11px; color:var(--dim); line-height:1.7; margin-bottom:10px;}
+.bossCard button{
+  padding:8px 24px; border:1px solid var(--red); border-radius:6px;
+  background:rgba(255,122,107,.12); color:var(--red); font-size:13px; font-weight:bold;
+}
+.bossCard button:disabled{opacity:.4; cursor:not-allowed;}
+.worldList{border:1px solid var(--line); border-radius:8px; background:#0a0c10; padding:8px 12px; max-height:260px; overflow-y:auto; margin-bottom:14px; font-size:12px; line-height:2;}
+.worldList .rk1{color:#ffd700;} .worldList .rk2{color:#c0c0c0;} .worldList .rk3{color:#cd7f32;}
+.worldList .wname{color:var(--gold2);} .worldList .wmeta{color:var(--dim); font-size:11px;}
+.worldList .wmsg{color:var(--ink);}
+.worldList .empty{color:var(--dim); text-align:center; padding:14px 0;}
 .toast{
   padding:9px 16px; background:rgba(22,26,34,.95); border:1px solid var(--gold); border-radius:8px;
   font-size:12px; color:var(--gold2); animation:tIn .25s ease; max-width:300px;
@@ -274,6 +295,30 @@ button{font-family:inherit; cursor:pointer;}
   #layout{flex-direction:column;}
   #sceneWrap{flex:none; height:38vh; border-right:none; border-bottom:1px solid var(--line);}
   #panel{max-width:none; min-width:0;}
+}
+/* ===== 移动端：整页滚动布局 ===== */
+@media (max-width:900px) and (pointer:coarse), (max-width:640px){
+  html, body{height:auto; overflow-x:hidden; overflow-y:auto; -webkit-overflow-scrolling:touch;}
+  #hdr{position:sticky; top:0; z-index:60; height:auto; min-height:52px; flex-wrap:wrap; padding:8px 12px; gap:8px 12px; box-shadow:0 2px 10px rgba(0,0,0,.4);}
+  #sectName{font-size:15px;}
+  #expWrap{flex:1 1 100%; order:10; max-width:none;}
+  #btnBreak{padding:5px 14px; font-size:13px;}
+  .res{font-size:13px;}
+  #layout{height:auto; display:block;}
+  #sceneWrap{height:32vh; min-height:190px;}
+  #sceneTip{display:none;}
+  #panel{display:block; width:100%;}
+  #tabs{position:sticky; top:52px; z-index:55; background:var(--panel); box-shadow:0 2px 8px rgba(0,0,0,.3);}
+  #tabs button{padding:12px 0; font-size:14px;}
+  .tabBody{overflow:visible;}
+  .btBox{padding:10px;}
+  #btCv{height:280px;}
+  #modalCard{width:88vw;}
+  #eleGrid{grid-template-columns:repeat(auto-fill,minmax(72px,1fr));}
+  .eleBtn{padding:11px 2px;}
+  #slots{gap:8px;}
+  .slot{width:72px; height:72px;}
+  #battleLog{font-size:11px;}
 }
 </style>
 </head>
@@ -304,6 +349,7 @@ button{font-family:inherit; cursor:pointer;}
       <button data-tab="disc">弟子</button>
       <button data-tab="sect">宗门</button>
       <button data-tab="dungeon">秘境</button>
+      <button data-tab="world">天下</button>
     </nav>
 
     <!-- 合成台 -->
@@ -359,6 +405,40 @@ button{font-family:inherit; cursor:pointer;}
       <div class="subT">◆ 历练秘境（战力达标方可探索）</div>
       <div id="dunList"></div>
       <div id="battleLog"></div>
+    </div>
+    <!-- 天下 -->
+    <div class="tabBody" id="tab-world">
+      <div id="worldOffline" style="font-size:12px;color:var(--dim);padding:8px 0">.connecting 天下通道连接中……（需网络，数据存于 Cloudflare）</div>
+      <div id="worldContent" style="display:none">
+        <div class="subT" style="margin-top:2px">◆ 道号（行走天下之名）</div>
+        <div style="display:flex;gap:6px;margin-bottom:12px">
+          <input id="handleInput" maxlength="12" placeholder="无名道友" style="flex:1;padding:8px 10px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--ink);font-size:13px">
+          <button id="btnHandle" style="padding:6px 16px;border:1px solid var(--gold);border-radius:6px;background:none;color:var(--gold);font-size:12px">改</button>
+        </div>
+
+        <div class="subT">◆ 万兽潮 · 世界 Boss（全服共斗）</div>
+        <div class="bossCard" id="bossCard">
+          <div class="row1"><span class="bname" id="bossName">万兽之王 · 第 1 代</span><span class="bhp" id="bossHpTxt"></span></div>
+          <div class="bossBar"><div class="bossFill" id="bossFill"></div></div>
+          <div class="bdesc">全服道友合力讨伐！探索秘境胜利会自动出手，也可全力一击。击杀者留名万兽志，Boss 每 1.5 倍血量重生。</div>
+          <button id="btnBossHit">全力一击</button>
+          <div id="bossLog" style="font-size:11px;color:var(--dim);margin-top:8px;line-height:1.8"></div>
+        </div>
+
+        <div class="subT">◆ 天骄榜（全服战力前 50）</div>
+        <div style="display:flex;gap:8px;align-items:center;margin-bottom:8px;flex-wrap:wrap">
+          <button id="btnRankMe" style="padding:6px 16px;border:1px solid var(--gold);border-radius:6px;background:rgba(232,197,122,.1);color:var(--gold);font-size:12px">上榜/刷新我的名次</button>
+          <span id="rankPos" style="font-size:12px;color:var(--gold2)"></span>
+        </div>
+        <div id="rankList" class="worldList"></div>
+
+        <div class="subT">◆ 传音阁（全服留言，80 字以内）</div>
+        <div style="display:flex;gap:6px;margin-bottom:8px">
+          <input id="boardInput" maxlength="80" placeholder="留言给天下道友……" style="flex:1;padding:8px 10px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--ink);font-size:12px">
+          <button id="btnBoard" style="padding:6px 16px;border:1px solid var(--green);border-radius:6px;background:none;color:var(--green);font-size:12px">传音</button>
+        </div>
+        <div id="boardList" class="worldList"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -787,7 +867,9 @@ function defaultState(){
       {name:"丹阳", tech:null, hue: Math.random()*360},
     ],
     bought: [], dunCd: 0, usedNames: [], beaten: [],
-    builds: { juling:0, wudao:0, cangjing:0, liandan:0, hushan:0, dizi:0 }
+    builds: { juling:0, wudao:0, cangjing:0, liandan:0, hushan:0, dizi:0 },
+    uid: ("wx" + Math.random().toString(36).slice(2, 10)),
+    handle: "无名道友"
   };
 }
 function save(){
@@ -802,6 +884,8 @@ function load(){
       S.disc.forEach(d => { if(!d.apt) d.apt = 1; });
       if(!S.pills) S.pills = { p_juqi:0, p_pojing:0, p_peiyuan:0, p_xisui:0, p_liaoshang:0 };
       if(!S.builds) S.builds = { juling:0, wudao:0, cangjing:0, liandan:0, hushan:0, dizi:0 };
+      if(!S.uid) S.uid = "wx" + Math.random().toString(36).slice(2, 10);
+      if(!S.handle) S.handle = "无名道友";
       return;
     }
   }catch(e){}
@@ -1519,6 +1603,114 @@ setInterval(() => {
     checkBreakReady(); renderAll(); save();
   }
 }, 30000);
+
+/* ---------- 天下（多人互动） ---------- */
+const WORLD_API = location.protocol === "file:" ? "https://xiuxian-game-15b.pages.dev/api?" : "api?";
+let worldTimer = null, bossCd = 0;
+function worldFetch(qs, opts){
+  return fetch(WORLD_API + qs, opts).then(r => r.json()).catch(() => null);
+}
+function renderWorld(data){
+  if(!data || !data.ok){ return; }
+  document.getElementById("worldOffline").style.display = "none";
+  document.getElementById("worldContent").style.display = "block";
+  // Boss
+  const boss = data.boss;
+  if(boss && boss.max){
+    document.getElementById("bossName").textContent = "万兽之王 · 第 " + boss.gen + " 代";
+    document.getElementById("bossHpTxt").textContent = Math.max(0, boss.hp).toLocaleString() + " / " + boss.max.toLocaleString();
+    document.getElementById("bossFill").style.width = Math.max(0, boss.hp / boss.max * 100) + "%";
+    const log = (boss.log || []);
+    document.getElementById("bossLog").innerHTML = log.length ?
+      log.map(l => "★ 第 " + l.gen + " 代万兽之王被「" + l.name + "」斩杀").join("<br>") :
+      "尚无人斩杀此代万兽之王——全服合力，击杀者留名！";
+  }
+  // 天骄榜
+  const rank = data.rank || [];
+  document.getElementById("rankList").innerHTML = rank.length ?
+    rank.map((r, i) => "<div class='rk" + Math.min(i + 1, 3) + "'>" + (i + 1) + ". <span class='wname'>" + r.name + "</span>" +
+      " <span class='wmeta'>" + REALMS[r.realm].n + " · 战力 " + r.pow.toLocaleString() + " · 图鉴 " + r.codex + "</span></div>").join("") :
+    "<div class='empty'>天骄榜虚位以待——点击「上榜」刻下你的名字！</div>";
+  // 传音阁
+  const board = data.board || [];
+  document.getElementById("boardList").innerHTML = board.length ?
+    board.slice().reverse().map(m => "<div><span class='wname'>" + m.name + "</span>：<span class='wmsg'>" + m.msg + "</span> <span class='wmeta'>" + new Date(m.ts).toLocaleTimeString() + "</span></div>").join("") :
+    "<div class='empty'>传音阁寂静无声——发出第一句传音吧！</div>";
+}
+function worldAll(){
+  worldFetch("action=all").then(renderWorld);
+}
+function submitRank(){
+  const body = {
+    uid: S.uid, name: S.handle,
+    realm: S.realm, pow: totalPow(),
+    codex: S.discovered.filter(k => OUT[k]).length
+  };
+  worldFetch("action=rank", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body) })
+    .then(r => {
+      if(r && r.ok){ document.getElementById("rankPos").textContent = "当前全服第 " + r.pos + " 名"; toast("已刻名天骄榜：全服第 " + r.pos + " 名！"); }
+      else toast("天骄榜暂不可达", true);
+    });
+}
+function postBoard(){
+  const input = document.getElementById("boardInput");
+  const msg = input.value.trim();
+  if(!msg){ toast("先写点传音内容", true); return; }
+  worldFetch("action=board", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ uid: S.uid, name: S.handle, msg }) })
+    .then(r => {
+      if(r && r.ok){ input.value = ""; toast("传音已发往天下！"); worldAll(); }
+      else toast((r && r.error) || "传音失败", true);
+    });
+}
+function bossHit(){
+  const now = Date.now();
+  if(now < bossCd){ toast("灵力尚在恢复（" + Math.ceil((bossCd - now)/1000) + "s）", true); return; }
+  bossCd = now + 5000;
+  const btn = document.getElementById("btnBossHit");
+  btn.disabled = true;
+  const dmg = Math.round(totalPow() * 2 * (0.9 + Math.random() * 0.3));
+  worldFetch("action=boss", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ uid: S.uid, name: S.handle, dmg }) })
+    .then(r => {
+      btn.disabled = false;
+      if(r && r.ok){
+        toast(r.killed ? "斩杀万兽之王！你的名字已载入万兽志！" : "对万兽之王造成 " + dmg.toLocaleString() + " 伤害！");
+        worldAll();
+      } else if(r && r.error === "cooldown"){
+        toast("出手太急，稍候 5 秒", true);
+        btn.disabled = false;
+      } else { toast("万兽潮暂不可达", true); }
+    });
+}
+function setHandle(){
+  const v = document.getElementById("handleInput").value.trim().slice(0, 12);
+  if(!v){ toast("道号不能为空", true); return; }
+  S.handle = v;
+  toast("道号改为「" + v + "」");
+  save();
+}
+function startWorld(){
+  document.getElementById("handleInput").value = S.handle || "";
+  worldAll();
+  clearInterval(worldTimer);
+  worldTimer = setInterval(worldAll, 30000);
+}
+document.getElementById("btnHandle").onclick = setHandle;
+document.getElementById("btnRankMe").onclick = submitRank;
+document.getElementById("btnBoard").onclick = postBoard;
+document.getElementById("boardInput").addEventListener("keydown", e => { if(e.key === "Enter") postBoard(); });
+document.getElementById("btnBossHit").onclick = bossHit;
+// 秘境胜利自动为全服讨伐出力
+const _settleBattle = settleBattle;
+settleBattle = function(win){
+  const st = bt;
+  _settleBattle(win);
+  if(win && st){
+    worldFetch("action=boss", { method: "POST", headers: {"Content-Type":"application/json"},
+      body: JSON.stringify({ uid: S.uid, name: S.handle, dmg: Math.round(st.pw * 2) }) }).catch(() => {});
+  }
+};
+// 天下 tab 激活时轮询
+document.querySelector('[data-tab=world]').addEventListener("click", startWorld);
 
 /* ---------- 主循环（资源tick） ---------- */
 let lastTick = Date.now();

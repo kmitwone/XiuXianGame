@@ -1,0 +1,8 @@
+name = "xiuxian-game"
+pages_build_output_dir = "pages-deploy"
+compatibility_date = "2026-01-01"
+
+# 多人互动存储（天骄榜/传音阁/万兽潮）——创建 KV 后回填 id
+[[kv_namespaces]]
+binding = "LEADERBOARD"
+id = "3eb1a0c0e60a4363b7f6a5e2abfb941b"
