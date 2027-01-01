@@ -34,6 +34,49 @@ button{font-family:inherit; cursor:pointer;}
   font-size:11px; color:var(--dim); border:1px solid var(--line);
   border-radius:8px; padding:2px 7px; font-family:monospace;
 }
+.accBtn{
+  padding:3px 10px; border:1px solid var(--line); border-radius:8px;
+  background:var(--panel2); color:var(--gold2); font-size:12px;
+  max-width:150px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+.accBtn:hover{border-color:var(--gold);}
+#bindModal,#accountModal{
+  position:fixed; inset:0; background:rgba(5,6,10,.94); display:none;
+  align-items:center; justify-content:center; z-index:300; padding:16px;
+}
+#bindModal.on,#accountModal.on{display:flex;}
+.bindCard,.accCard{
+  width:min(440px,94vw); border:1px solid var(--gold); border-radius:14px;
+  padding:28px 26px; text-align:center; background:var(--panel2);
+  box-shadow:0 0 50px rgba(232,197,122,.18); animation:mIn .3s ease;
+}
+.bindLogo{font-size:14px; color:var(--gold); letter-spacing:3px; margin-bottom:8px;}
+.bindTitle{font-size:20px; color:var(--gold2); font-weight:bold; margin-bottom:12px; letter-spacing:2px;}
+.bindDesc{font-size:12px; color:var(--dim); line-height:1.9; margin-bottom:20px;}
+#bindInput{
+  width:100%; padding:11px 14px; background:var(--bg); border:1px solid var(--line);
+  border-radius:8px; color:var(--ink); font-size:15px; text-align:center; font-family:inherit;
+}
+#bindInput:focus{outline:none; border-color:var(--gold);}
+.bindErr{font-size:11px; color:var(--red); min-height:20px; margin-top:6px;}
+#btnBind{
+  width:100%; padding:11px; margin-top:6px; border:1px solid var(--gold); border-radius:8px;
+  background:rgba(232,197,122,.14); color:var(--gold); font-size:15px; font-weight:bold; letter-spacing:2px;
+}
+#btnBind:hover{background:rgba(232,197,122,.24);}
+.bindFoot{font-size:11px; color:var(--dim); margin-top:14px; line-height:1.7;}
+.accCard{text-align:left;}
+.accHeader{font-size:17px; color:var(--gold); font-weight:bold; text-align:center; letter-spacing:2px; margin-bottom:14px;}
+.accNow{padding:12px; border:1px solid var(--gold); border-radius:8px; background:rgba(232,197,122,.06); font-size:12px; line-height:2;}
+.accNow b{color:var(--gold2); font-size:15px;}
+.accNow .idline{font-family:monospace; color:var(--dim); font-size:11px;}
+.accItem{
+  display:flex; justify-content:space-between; align-items:center; padding:9px 11px;
+  border:1px solid var(--line); border-radius:7px; margin-bottom:6px; font-size:12px; cursor:pointer;
+}
+.accItem:hover{border-color:var(--gold);}
+.accItem .cur{color:var(--green); font-size:11px;}
+.accItem .meta{color:var(--dim); font-size:11px;}
 #expWrap{flex:1; max-width:340px;}
 #expWrap .lbl{font-size:11px; color:var(--dim); display:flex; justify-content:space-between; margin-bottom:3px;}
 #expBar{height:9px; background:#0a0c10; border:1px solid var(--line); border-radius:5px; overflow:hidden;}
@@ -347,7 +390,7 @@ button{font-family:inherit; cursor:pointer;}
 
 <header id="hdr">
   <div id="sectName">格物宗</div>
-  <div class="verBadge" id="verBadge">v0.5.1</div>
+  <div class="verBadge" id="verBadge">v0.6.0</div>
   <div class="realmBadge" id="realmBadge">炼气期</div>
   <div id="expWrap">
     <div class="lbl"><span>修为</span><span id="expTxt">0 / 100</span></div>
@@ -355,6 +398,7 @@ button{font-family:inherit; cursor:pointer;}
   </div>
   <div class="res">灵气 <b id="qiTxt">0</b><span style="color:var(--dim);font-size:11px" id="qiRate"></span></div>
   <div class="res">灵石 <b id="stoneTxt">0</b></div>
+  <button id="btnAccount" class="accBtn">道籍</button>
   <button id="btnBreak">突破境界</button>
 </header>
 
@@ -433,10 +477,10 @@ button{font-family:inherit; cursor:pointer;}
     <div class="tabBody" id="tab-world">
       <div id="worldOffline" style="font-size:12px;color:var(--dim);padding:8px 0">.connecting 天下通道连接中……（需网络，数据存于 Cloudflare）</div>
       <div id="worldContent" style="display:none">
-        <div class="subT" style="margin-top:2px">◆ 道号（行走天下之名）</div>
-        <div style="display:flex;gap:6px;margin-bottom:12px">
-          <input id="handleInput" maxlength="12" placeholder="无名道友" style="flex:1;padding:8px 10px;background:var(--panel2);border:1px solid var(--line);border-radius:6px;color:var(--ink);font-size:13px">
-          <button id="btnHandle" style="padding:6px 16px;border:1px solid var(--gold);border-radius:6px;background:none;color:var(--gold);font-size:12px">改</button>
+        <div class="subT" style="margin-top:2px">◆ 我的道籍</div>
+        <div style="font-size:12px;color:var(--dim);margin-bottom:12px;line-height:1.9">
+          道号 <b id="worldHandle" style="color:var(--gold2)"></b> · 独立 ID <span id="worldUid" style="font-family:monospace"></span>
+          <br>修改道号或切换账号请点顶栏「道籍」按钮
         </div>
 
         <div class="subT">◆ 万兽潮 · 世界 Boss（全服共斗）</div>
@@ -467,8 +511,18 @@ button{font-family:inherit; cursor:pointer;}
     <!-- 说明 -->
     <div class="tabBody" id="tab-help">
       <div class="helpIntro">
-        <div class="helpTitle">元素仙途 · 格物宗 <span id="helpVer">v0.5.1</span></div>
-        <div class="helpLead">一款「科学修仙」放置游戏：你是格物宗掌门，弟子用灵质六行（风火雷电光暗）与元素周期表两两化合，把氢氧碳氮炼成功法、丹药与宗门至宝，养弟子、建宗门、斩妖兽，直至合道。</div>
+        <div class="helpTitle">元素仙途 · 格物宗 <span id="helpVer">v0.6.0</span></div>
+        <div class="helpLead">一款「科学修仙」放置游戏：你是格物宗掌门，弟子用灵质六行（风火雷电光暗）与元素周期表两两化合，把氢氧碳氮炼成功法、丹药与宗门至宝，养弟子、建宗门、斩妖兽，直至合道。首次进入需绑定道号，每位道友独享独立 ID 与存档。</div>
+      </div>
+
+      <div class="secT">〇、道籍与账号</div>
+      <div class="helpBox">
+        <ul class="helpUl">
+          <li><b>首次进入必须绑定道号</b>：未立籍前不生成档案、不开启挂机；设定道号后才开始产出灵气与修为。</li>
+          <li><b>独立 ID</b>：每个账号自动分配唯一 ID（wx 开头），存档按 ID 隔离保存于本机浏览器，不同账号进度、功法、弟子、建筑、图鉴完全独立。</li>
+          <li><b>切换 / 新建账号</b>：点顶栏「道籍」按钮，可在本机已有账号间切换或新建独立账号；道号也可在此修改。</li>
+          <li><b>老玩家</b>：v0.5 及以前的单份存档会在绑定道号后自动继承，不丢进度。</li>
+        </ul>
       </div>
 
       <div class="secT">一、核心循环</div>
@@ -528,8 +582,8 @@ button{font-family:inherit; cursor:pointer;}
       <div class="secT">五、版本与存档</div>
       <div class="helpBox">
         <ul class="helpUl">
-          <li>当前版本：<b id="helpVer2">v0.5.1</b> · 网页版托管于 Cloudflare Pages，桌面版更新源为 Cloudflare（约 150KB 轻量包）+ GitHub 全量兜底。</li>
-          <li>进度自动保存在浏览器（网页版）或本机（桌面版），与排行榜/留言等全服数据相互独立；清除浏览器数据会丢失本地进度。</li>
+          <li>当前版本：<b id="helpVer2">v0.6.0</b> · 网页版托管于 Cloudflare Pages，桌面版更新源为 Cloudflare（约 150KB 轻量包）+ GitHub 全量兜底。</li>
+          <li>进度按独立 ID 保存在浏览器（网页版）或本机（桌面版），同一设备可建多个账号互不干扰；天下排行榜与留言则按道号和 ID 全服互通。清除浏览器数据会丢失本地进度。</li>
           <li>在线地址：xiuxian-game-15b.pages.dev · 手机与电脑均可游玩。</li>
         </ul>
       </div>
@@ -558,11 +612,34 @@ button{font-family:inherit; cursor:pointer;}
   <button id="btSkip">跳过演出</button>
 </div></div>
 
+<!-- 强制绑定道号（不可跳过，绑定前不挂机） -->
+<div id="bindModal"><div class="bindCard">
+  <div class="bindLogo">元素仙途 · 格物宗</div>
+  <div class="bindTitle">入宗立籍 · 绑定道号</div>
+  <div class="bindDesc">每位道友独享一个 ID 与独立修行档案。设定道号后才会开启挂机与修炼，进度、功法、天下战绩皆记于此籍。</div>
+  <input id="bindInput" maxlength="12" placeholder="请输入道号（1~12 字）" autocomplete="off">
+  <div class="bindErr" id="bindErr"></div>
+  <button id="btnBind">立籍入宗 · 开始修行</button>
+  <div class="bindFoot" id="bindFoot">本机可创建多个独立账号，随时在顶栏切换</div>
+</div></div>
+
+<!-- 账号管理 -->
+<div id="accountModal"><div class="accCard">
+  <div class="accHeader">道籍与账号</div>
+  <div class="accNow" id="accNow"></div>
+  <div class="subT" style="margin:12px 0 8px">◆ 本机已有档案（点击切换）</div>
+  <div id="accList"></div>
+  <div style="display:flex;gap:8px;margin-top:12px">
+    <button id="btnNewAcc" style="flex:1;padding:8px;border:1px solid var(--gold);border-radius:6px;background:rgba(232,197,122,.1);color:var(--gold);font-size:12px">新建独立账号</button>
+    <button id="btnAccClose" style="flex:1;padding:8px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--dim);font-size:12px">返回宗门</button>
+  </div>
+</div></div>
+
 <div id="toasts"></div>
 
 <script>
 "use strict";
-const VERSION = "0.5.1";
+const VERSION = "0.6.0";
 /* =====================================================
    元素仙途 · 格物宗 —— 科学修仙放置游戏
    核心循环：弟子产出灵气 → 化合元素 → 功法/宝物 → 探秘境 → 突破
@@ -948,9 +1025,18 @@ const BEASTS = [
   {n:"混沌古兽", shape:"chaos", c:"#8a7fd4", c2:"#5f568f", desc:"混沌墟深处传来低语……无面无形，不可名状。"},
 ];
 
-/* ---------- 存档 & 状态 ---------- */
-const SAVE_KEY = "yuansu_xiantu_v1";
+/* ---------- 存档 & 状态（按 UID 隔离的多账号） ---------- */
+const SAVE_KEY = "yuansu_xiantu_v1";           // 旧单槽存档（仅用于迁移）
+const LAST_UID_KEY = "yuansu_xiantu_last_uid";  // 最近登录账号
 let S = null;
+let GAME_STARTED = false;   // 绑定道号前挂机完全暂停
+let LEGACY_DATA = null;     // 旧存档待继承
+
+function accountKey(uid){ return "yuansu_xiantu_v1_" + uid; }
+function makeUid(){
+  try{ if(window.crypto && crypto.randomUUID) return "wx_" + crypto.randomUUID().replace(/-/g, "").slice(0, 16); }catch(e){}
+  return "wx_" + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
 function defaultState(){
   return {
     qi: 20, stone: 0, exp: 0, realm: 0,
@@ -963,28 +1049,111 @@ function defaultState(){
     ],
     bought: [], dunCd: 0, usedNames: [], beaten: [],
     builds: { juling:0, wudao:0, cangjing:0, liandan:0, hushan:0, dizi:0 },
-    uid: ("wx" + Math.random().toString(36).slice(2, 10)),
-    handle: "无名道友"
+    uid: makeUid(),
+    handle: "",
+    createdAt: Date.now()
   };
 }
+function normalizeState(obj){
+  const st = Object.assign(defaultState(), obj);
+  // 存档兼容：旧存档补资质、丹药、建筑、ID
+  st.disc.forEach(d => { if(!d.apt) d.apt = 1; });
+  if(!st.pills) st.pills = { p_juqi:0, p_pojing:0, p_peiyuan:0, p_xisui:0, p_liaoshang:0 };
+  if(!st.builds) st.builds = { juling:0, wudao:0, cangjing:0, liandan:0, hushan:0, dizi:0 };
+  if(!st.uid) st.uid = makeUid();
+  if(!st.handle || st.handle === "无名道友") st.handle = "";
+  return st;
+}
 function save(){
-  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){}
+  if(!S || !S.uid || !GAME_STARTED) return;
+  try{
+    localStorage.setItem(accountKey(S.uid), JSON.stringify(S));
+    localStorage.setItem(LAST_UID_KEY, S.uid);
+  }catch(e){}
+}
+function listAccounts(){
+  const out = [];
+  try{
+    for(let i = 0; i < localStorage.length; i++){
+      const k = localStorage.key(i);
+      if(k && k.indexOf("yuansu_xiantu_v1_") === 0){
+        const o = JSON.parse(localStorage.getItem(k));
+        if(o && o.uid) out.push({ uid:o.uid, handle:o.handle || "无名道友", realm:o.realm || 0, disc:(o.disc||[]).length });
+      }
+    }
+  }catch(e){}
+  return out;
+}
+function loadAccount(uid){
+  try{
+    const raw = localStorage.getItem(accountKey(uid));
+    if(raw){
+      S = normalizeState(JSON.parse(raw));
+      localStorage.setItem(LAST_UID_KEY, uid);
+      return true;
+    }
+  }catch(e){}
+  return false;
 }
 function load(){
+  // 1. 最近登录的独立账号
+  try{
+    const last = localStorage.getItem(LAST_UID_KEY);
+    if(last && loadAccount(last)){ GAME_STARTED = true; return; }
+  }catch(e){}
+  // 2. 旧单槽存档：已有道号直接迁移；未设道号则挂起进度等待绑定
   try{
     const raw = localStorage.getItem(SAVE_KEY);
     if(raw){
-      S = Object.assign(defaultState(), JSON.parse(raw));
-      // 存档兼容：v0.2 及以前的弟子无资质字段
-      S.disc.forEach(d => { if(!d.apt) d.apt = 1; });
-      if(!S.pills) S.pills = { p_juqi:0, p_pojing:0, p_peiyuan:0, p_xisui:0, p_liaoshang:0 };
-      if(!S.builds) S.builds = { juling:0, wudao:0, cangjing:0, liandan:0, hushan:0, dizi:0 };
-      if(!S.uid) S.uid = "wx" + Math.random().toString(36).slice(2, 10);
-      if(!S.handle) S.handle = "无名道友";
-      return;
+      const old = JSON.parse(raw);
+      if(old && old.handle && old.handle !== "无名道友"){
+        S = normalizeState(old);
+        GAME_STARTED = true;
+        save();
+        return;
+      }
+      LEGACY_DATA = old;
     }
   }catch(e){}
+  // 3. 新用户：空白档案 + 未开局（挂机暂停）
   S = defaultState();
+  GAME_STARTED = false;
+}
+function bindIdentity(input){
+  const name = String(input || "").trim().replace(/[<>\n\r]/g, "").slice(0, 12);
+  if(name.length < 1) return false;
+  if(LEGACY_DATA){
+    // 老玩家继承原进度，补上道号与独立 ID 槽位
+    S = normalizeState(Object.assign({}, LEGACY_DATA, { handle: name, uid: LEGACY_DATA.uid || S.uid }));
+    LEGACY_DATA = null;
+  } else {
+    S.handle = name;
+    if(!S.uid) S.uid = makeUid();
+  }
+  GAME_STARTED = true;
+  save();
+  renderAll();
+  syncActors();
+  checkBreakReady();
+  return true;
+}
+function switchAccount(uid){
+  save();
+  if(loadAccount(uid)){
+    GAME_STARTED = true;
+    renderAll();
+    syncActors();
+    checkBreakReady();
+    closeAccountModal();
+    toast("已切换至「" + S.handle + "」的独立档案");
+  }
+}
+function newAccount(){
+  save();
+  S = defaultState();
+  GAME_STARTED = false;
+  closeAccountModal();
+  openBindModal();
 }
 
 /* ---------- 灵根资质 ---------- */
@@ -1666,6 +1835,7 @@ function checkBreakReady(){
 
 /* ---------- 自动参悟 ---------- */
 setInterval(() => {
+  if(!GAME_STARTED || !S) return;
   if(S.realm < 1) return;
   if(S.qi < 15) return;
   const pool = S.discovered.filter(k => !OUT[k] || OUT[k].k === "m");
@@ -1776,24 +1946,79 @@ function bossHit(){
       } else { toast("万兽潮暂不可达", true); }
     });
 }
-function setHandle(){
-  const v = document.getElementById("handleInput").value.trim().slice(0, 12);
-  if(!v){ toast("道号不能为空", true); return; }
-  S.handle = v;
-  toast("道号改为「" + v + "」");
-  save();
+function renderIdentity(){
+  const acc = document.getElementById("btnAccount");
+  if(acc) acc.textContent = (S && S.handle) ? S.handle + " · " + S.uid.slice(3, 9) : "道籍";
+  const wh = document.getElementById("worldHandle");
+  if(wh) wh.textContent = (S && S.handle) || "—";
+  const wu = document.getElementById("worldUid");
+  if(wu) wu.textContent = (S && S.uid) || "—";
 }
 function startWorld(){
-  document.getElementById("handleInput").value = S.handle || "";
+  renderIdentity();
   worldAll();
   clearInterval(worldTimer);
   worldTimer = setInterval(worldAll, 30000);
 }
-document.getElementById("btnHandle").onclick = setHandle;
 document.getElementById("btnRankMe").onclick = submitRank;
 document.getElementById("btnBoard").onclick = postBoard;
 document.getElementById("boardInput").addEventListener("keydown", e => { if(e.key === "Enter") postBoard(); });
 document.getElementById("btnBossHit").onclick = bossHit;
+
+/* ---------- 道籍绑定与多账号管理 ---------- */
+function openBindModal(){
+  document.getElementById("bindErr").textContent = "";
+  const inp = document.getElementById("bindInput");
+  inp.value = "";
+  document.getElementById("bindFoot").textContent = LEGACY_DATA
+    ? "检测到旧修行档案，绑定道号后将自动继承原有进度"
+    : "本机可创建多个独立账号，随时在顶栏切换";
+  document.getElementById("bindModal").classList.add("on");
+  setTimeout(() => { try{ inp.focus(); }catch(e){} }, 60);
+}
+function closeBindModal(){ document.getElementById("bindModal").classList.remove("on"); }
+function confirmBind(){
+  const inp = document.getElementById("bindInput");
+  const v = inp.value.trim();
+  if(!v){
+    document.getElementById("bindErr").textContent = "道号不能为空，请输入后再入宗";
+    try{ inp.focus(); }catch(e){}
+    return;
+  }
+  if(bindIdentity(v)){
+    closeBindModal();
+    renderIdentity();
+    toast("道号「" + S.handle + "」立籍完成 · ID：" + S.uid + "，挂机已开启！");
+  }
+}
+document.getElementById("btnBind").onclick = confirmBind;
+document.getElementById("bindInput").addEventListener("keydown", e => { if(e.key === "Enter") confirmBind(); });
+
+function openAccountModal(){
+  document.getElementById("accNow").innerHTML =
+    "当前道号：<b>" + S.handle + "</b><br>独立 ID：<span class='idline'>" + S.uid + "</span>" +
+    "<br>" + REALMS[S.realm].n + " · 弟子 " + S.disc.length + " 人 · 图鉴 " + S.discovered.filter(k => OUT[k]).length + "/" + Object.keys(OUT).length;
+  const list = document.getElementById("accList");
+  list.innerHTML = "";
+  const accs = listAccounts().sort((a, b) => b.realm - a.realm);
+  if(!accs.length) list.innerHTML = "<div style='font-size:11px;color:var(--dim)'>暂无其他档案</div>";
+  accs.forEach(a => {
+    const el = document.createElement("div");
+    el.className = "accItem";
+    const cur = a.uid === S.uid;
+    el.innerHTML = "<div><b style='color:var(--gold2)'>" + a.handle + "</b> <span class='meta'>" + a.uid.slice(3, 9) + "</span></div>" +
+      "<div>" + (cur ? "<span class='cur'>当前</span> " : "") +
+      "<span class='meta'>" + REALMS[Math.min(a.realm, REALMS.length - 1)].n + " · " + a.disc + " 弟子</span></div>";
+    if(!cur) el.onclick = () => { switchAccount(a.uid); renderIdentity(); };
+    list.appendChild(el);
+  });
+  document.getElementById("accountModal").classList.add("on");
+}
+function closeAccountModal(){ document.getElementById("accountModal").classList.remove("on"); }
+document.getElementById("btnAccount").onclick = openAccountModal;
+document.getElementById("btnAccClose").onclick = closeAccountModal;
+document.getElementById("btnNewAcc").onclick = newAccount;
+document.getElementById("accountModal").onclick = e => { if(e.target.id === "accountModal") closeAccountModal(); };
 // 秘境胜利自动为全服讨伐出力
 const _settleBattle = settleBattle;
 settleBattle = function(win){
@@ -1810,6 +2035,7 @@ document.querySelector('[data-tab=world]').addEventListener("click", startWorld)
 /* ---------- 主循环（资源tick） ---------- */
 let lastTick = Date.now();
 setInterval(() => {
+  if(!GAME_STARTED || !S) return;
   const now = Date.now();
   const dt = Math.min((now - lastTick) / 1000, 5);
   lastTick = now;
@@ -2155,7 +2381,7 @@ function update(dt){
       }
     } else {
       a.sitT -= dt;
-      if(Math.random() < dt * 2) spawnQi(a.x, a.y - 20, a.tech ? OUT[a.tech].c : "#b48cff");
+      if(GAME_STARTED && Math.random() < dt * 2) spawnQi(a.x, a.y - 20, a.tech ? OUT[a.tech].c : "#b48cff");
       if(a.sitT <= 0){ a.state = "walk"; a.tx = 60 + Math.random()*(W-120); a.ty = groundY() + (Math.random()*36 - 18); a.t = 2 + Math.random()*4; }
     }
   });
@@ -2346,10 +2572,15 @@ renderAll();
 checkBreakReady();
 syncActors();
 actors.forEach(a => { a.x = Math.random()*(W-120)+60; a.tx = a.x; });
+renderIdentity();
 requestAnimationFrame(loop);
 setInterval(save, 10000);
 window.addEventListener("beforeunload", save);
-toast("欢迎回到格物宗，掌门！");
+if(!GAME_STARTED){
+  openBindModal();
+} else {
+  toast("欢迎回到格物宗，" + S.handle + "（ID: " + S.uid + "）");
+}
 </script>
 </body>
 </html>
