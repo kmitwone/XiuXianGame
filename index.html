@@ -246,6 +246,22 @@ button{font-family:inherit; cursor:pointer;}
 }
 .btnUse:disabled{opacity:.35; cursor:not-allowed; border-color:var(--line); color:var(--dim);}
 .cxItem.d{border-color:rgba(127,212,138,.4);}
+/* 宗门建筑 */
+.buildCard{
+  display:flex; align-items:center; gap:10px; padding:10px 12px; margin-bottom:8px;
+  border:1px solid var(--line); border-radius:8px; background:var(--panel2);
+}
+.buildCard .bIcon{font-size:22px; width:30px; text-align:center; flex-shrink:0;}
+.buildCard .bInfo{flex:1; min-width:0;}
+.buildCard .bn{font-size:14px; color:var(--gold2);}
+.buildCard .bLv{font-size:11px; color:var(--dim); font-weight:normal;}
+.buildCard .bd{font-size:11px; color:var(--dim); margin-top:2px;}
+.buildCard.locked{opacity:.5;}
+.buildCard .btnUp{
+  padding:5px 12px; border:1px solid var(--gold); border-radius:5px;
+  background:rgba(232,197,122,.1); color:var(--gold); font-size:11px; white-space:nowrap;
+}
+.buildCard .btnUp:disabled{opacity:.35; cursor:not-allowed; border-color:var(--line); color:var(--dim); background:none;}
 .toast{
   padding:9px 16px; background:rgba(22,26,34,.95); border:1px solid var(--gold); border-radius:8px;
   font-size:12px; color:var(--gold2); animation:tIn .25s ease; max-width:300px;
@@ -286,6 +302,7 @@ button{font-family:inherit; cursor:pointer;}
       <button data-tab="compose" class="on">合成台</button>
       <button data-tab="codex">图鉴</button>
       <button data-tab="disc">弟子</button>
+      <button data-tab="sect">宗门</button>
       <button data-tab="dungeon">秘境</button>
     </nav>
 
@@ -328,6 +345,13 @@ button{font-family:inherit; cursor:pointer;}
       <div id="discList"></div>
       <div class="subT" style="margin-top:14px">◆ 宗门宝物（自动生效）</div>
       <div id="treasureList"></div>
+    </div>
+
+    <!-- 宗门 -->
+    <div class="tabBody" id="tab-sect">
+      <div class="subT" style="margin-top:2px">◆ 山门营造（灵石升级，永久生效）</div>
+      <div id="buildSummary" style="font-size:12px;color:var(--dim);margin-bottom:10px;line-height:1.8"></div>
+      <div id="buildList"></div>
     </div>
 
     <!-- 秘境 -->
@@ -722,6 +746,23 @@ const DUNGEONS = [
 ];
 const DAOHAO = ["青玄","丹阳","紫霄","云隐","灵溪","玄真","赤霄","碧游","清微","抱朴","守一","凌虚","若水","归尘","焚舟","听雷","望舒","扶摇"];
 
+/* ---------- 宗门建筑 ---------- */
+const BUILDS = [
+  {k:"juling",   n:"聚灵阵",   icon:"🌀", realm:0, base:80,  mult:2.2, max:10, fx:"+15% 灵气产出",    d:"灵气汇聚成阵，周天流转不息。"},
+  {k:"wudao",    n:"悟道堂",   icon:"📜", realm:0, base:100, mult:2.2, max:10, fx:"+15% 修为获取",    d:"静室悟道，明心见性，修为日进。"},
+  {k:"cangjing", n:"藏经阁",   icon:"📚", realm:1, base:120, mult:2.2, max:10, fx:"+10% 全宗战力",    d:"功法典籍藏于阁中，弟子习之如虎添翼。"},
+  {k:"liandan",  n:"炼丹房",   icon:"⚗️", realm:1, base:150, mult:2.2, max:10, fx:"+10% 丹药效果",    d:"丹火不熄，药力愈发醇厚。"},
+  {k:"hushan",   n:"护山大阵", icon:"🛡️", realm:2, base:200, mult:2.2, max:10, fx:"+15% 秘境灵石掉落", d:"大阵笼罩山门，妖兽宝藏尽收囊中。"},
+  {k:"dizi",     n:"弟子居",   icon:"🏠", realm:3, base:500, mult:2.5, max:5,  fx:"弟子上限 +1",      d:"广建居所，纳四海有缘人入门。"},
+];
+function buildCost(b){
+  return Math.round(b.base * Math.pow(b.mult, (S.builds && S.builds[b.k]) || 0));
+}
+function buildLv(k){ return (S.builds && S.builds[k]) || 0; }
+function discCapNow(){
+  return REALMS[S.realm].disc + buildLv("dizi");
+}
+
 /* ---------- 妖兽志（每个秘境的守关妖兽） ---------- */
 const BEASTS = [
   {n:"黑风狼王", shape:"wolf", c:"#5a6a7a", c2:"#3a4a5a", desc:"黑风寨之主，双目如灯，爪携罡风，啸聚群狼。"},
@@ -745,7 +786,8 @@ function defaultState(){
       {name:"青玄", tech:null, hue: Math.random()*360},
       {name:"丹阳", tech:null, hue: Math.random()*360},
     ],
-    bought: [], dunCd: 0, usedNames: [], beaten: []
+    bought: [], dunCd: 0, usedNames: [], beaten: [],
+    builds: { juling:0, wudao:0, cangjing:0, liandan:0, hushan:0, dizi:0 }
   };
 }
 function save(){
@@ -759,6 +801,7 @@ function load(){
       // 存档兼容：v0.2 及以前的弟子无资质字段
       S.disc.forEach(d => { if(!d.apt) d.apt = 1; });
       if(!S.pills) S.pills = { p_juqi:0, p_pojing:0, p_peiyuan:0, p_xisui:0, p_liaoshang:0 };
+      if(!S.builds) S.builds = { juling:0, wudao:0, cangjing:0, liandan:0, hushan:0, dizi:0 };
       return;
     }
   }catch(e){}
@@ -784,6 +827,10 @@ function aptStars(n){ return "★".repeat(n) + "☆".repeat(5 - n); }
 /* ---------- 加成计算 ---------- */
 function bonus(){
   let qiRate = 1, cap = 0, expRate = 1, powRate = 1;
+  const B = S.builds || {};
+  qiRate  += 0.15 * (B.juling || 0);
+  expRate += 0.15 * (B.wudao || 0);
+  powRate += 0.10 * (B.cangjing || 0);
   for(const t of S.treasures){
     if(t === "julingxin")     qiRate += 0.5;
     if(t === "juguangban")    qiRate += 0.25;
@@ -792,7 +839,11 @@ function bonus(){
     if(t === "lingyan")       expRate += 0.2;
     if(t === "jinggang")      powRate += 0.3;
   }
-  return {qiRate, cap, expRate, powRate};
+  return {
+    qiRate, cap, expRate, powRate,
+    stoneRate: 1 + 0.15 * (B.hushan || 0),
+    pillRate:  1 + 0.10 * (B.liandan || 0)
+  };
 }
 function qiCap(){ return REALMS[S.realm].cap + bonus().cap; }
 function qiPerSec(){
@@ -899,8 +950,8 @@ function sceneFlash(outKey){ pendingFlash = OUT[outKey].c; }
 /* ---------- 弟子 ---------- */
 function recruit(){
   const cost = 100 * Math.pow(2, S.disc.length - 2);
-  const cap = REALMS[S.realm].disc;
-  if(S.disc.length >= cap){ toast("弟子数量已达当前境界上限（" + cap + " 人）", true); return; }
+  const cap = discCapNow();
+  if(S.disc.length >= cap){ toast("弟子数量已达上限（" + cap + " 人）——建弟子居可扩容", true); return; }
   if(S.stone < cost){ toast("灵石不足（需 " + cost + "）", true); return; }
   S.stone -= cost;
   let name;
@@ -911,6 +962,48 @@ function recruit(){
   toast("新弟子「" + name + "」入门了！灵根：" + APT_NAMES[apt-1] + (apt >= 4 ? "！！" : apt === 3 ? "！" : ""));
   if(apt >= 4) sceneBreak();
   renderDiscTab(); renderHeader(); save();
+}
+
+/* ---------- 宗门建筑 ---------- */
+function buyBuild(k){
+  const b = BUILDS.find(x => x.k === k);
+  const lv = buildLv(k);
+  if(S.realm < b.realm){ toast("需突破至" + REALMS[b.realm].n + "方可营造", true); return; }
+  if(lv >= b.max){ toast(b.n + "已臻圆满（" + b.max + " 级）", true); return; }
+  const cost = buildCost(b);
+  if(S.stone < cost){ toast("灵石不足（需 " + cost + "◆）", true); return; }
+  S.stone -= cost;
+  S.builds[k] = lv + 1;
+  sceneFlash("lingjingshi");
+  toast(b.n + "升至 " + (lv + 1) + " 级！" + b.fx);
+  renderBuildTab(); renderHeader(); renderDiscTab(); save();
+}
+function renderBuildTab(){
+  if(!S.builds) S.builds = { juling:0, wudao:0, cangjing:0, liandan:0, hushan:0, dizi:0 };
+  const bo = bonus();
+  document.getElementById("buildSummary").innerHTML =
+    "当前加成：灵气 ×" + bo.qiRate.toFixed(2) + " · 修为 ×" + bo.expRate.toFixed(2) +
+    " · 战力 ×" + bo.powRate.toFixed(2) + " · 秘境灵石 ×" + bo.stoneRate.toFixed(2) +
+    " · 丹效 ×" + bo.pillRate.toFixed(2) + " · 弟子上限 " + discCapNow();
+  const list = document.getElementById("buildList");
+  list.innerHTML = "";
+  BUILDS.forEach(b => {
+    const lv = buildLv(b.k);
+    const unlocked = S.realm >= b.realm;
+    const cost = buildCost(b);
+    const maxed = lv >= b.max;
+    const el = document.createElement("div");
+    el.className = "buildCard" + (unlocked ? "" : " locked");
+    el.innerHTML =
+      "<div class='bIcon'>" + (unlocked ? b.icon : "🔒") + "</div>" +
+      "<div class='bInfo'><div class='bn'>" + (unlocked ? b.n : b.n + "（需" + REALMS[b.realm].n + "）") +
+      "<span class='bLv'>" + (unlocked ? " " + lv + " / " + b.max + " 级" : "") + "</span></div>" +
+      "<div class='bd'>" + b.d + " <span style='color:var(--green)'>" + b.fx + "</span></div></div>" +
+      "<button class='btnUp' " + ((!unlocked || maxed || S.stone < cost) ? "disabled" : "") + ">" +
+      (maxed ? "圆满" : unlocked ? "升级（" + cost + "◆）" : "未解锁") + "</button>";
+    el.querySelector("button").onclick = () => buyBuild(b.k);
+    list.appendChild(el);
+  });
 }
 
 /* ---------- 丹药服用 ---------- */
@@ -931,12 +1024,13 @@ function usePill(pk){
     return;
   }
   S.pills[pk]--;
+  const pillRate = bonus().pillRate;
   if(pk === "p_juqi"){
-    const g = Math.round(80 * bonus().expRate);
+    const g = Math.round(80 * pillRate * bonus().expRate);
     S.exp += g;
     toast("服下聚气丹，修为 +" + g);
   } else if(pk === "p_pojing"){
-    const g = Math.round(400 * bonus().expRate);
+    const g = Math.round(400 * pillRate * bonus().expRate);
     S.exp += g;
     toast("服下破境丹，修为 +" + g + "！");
     checkBreakReady();
@@ -1158,10 +1252,11 @@ function settleBattle(win){
   log.style.display = "block";
   if(win){
     const gainExp = Math.round(D.exp * bonus().expRate);
-    S.stone += D.stone; S.exp += gainExp;
+    const gainStone = Math.round(D.stone * bonus().stoneRate);
+    S.stone += gainStone; S.exp += gainExp;
     if(!S.beaten.includes(st.idx)) S.beaten.push(st.idx);
     log.innerHTML = "<span class='info'>弟子团（战力 " + st.pw + "）踏入【" + D.n + "】……</span><br>" +
-      "<span class='win'>✦ 击败" + st.B.n + "！灵石 +" + D.stone + " · 修为 +" + gainExp + " · 妖兽志已点亮</span>";
+      "<span class='win'>✦ 击败" + st.B.n + "！灵石 +" + gainStone + " · 修为 +" + gainExp + " · 妖兽志已点亮</span>";
     toast("击败" + st.B.n + "，妖兽志 +1！");
   } else {
     log.innerHTML = "<span class='info'>弟子团（战力 " + st.pw + "）踏入【" + D.n + "】……</span><br>" +
@@ -1378,7 +1473,7 @@ function breakthrough(){
   sceneBreak();
   showModal("var(--gold)", "突破 · " + next.n,
     "霞光万道！格物宗整体突破至【" + next.n + "】。<br>" + next.note +
-    "<br><span style='color:var(--dim)'>弟子上限 " + next.disc + " · 灵气上限 " + (next.cap + bonus().cap) + "</span>",
+    "<br><span style='color:var(--dim)'>基础弟子上限 " + next.disc + "（弟子居另 +" + buildLv("dizi") + "） · 灵气上限 " + (next.cap + bonus().cap) + "</span>",
     "");
   checkBreakReady();
   renderAll(); save();
@@ -1460,6 +1555,7 @@ function renderAll(){
   renderCompose();
   renderCodex();
   renderDiscTab();
+  renderBuildTab();
   renderDunTab();
 }
 function renderCompose(){
@@ -1550,12 +1646,12 @@ function renderCodex(){
   build(pills, "codexGridD", "d");
 }
 function renderDiscTab(){
-  const cap = REALMS[S.realm].disc;
+  const cap = discCapNow();
   const cost = 100 * Math.pow(2, S.disc.length - 2);
   const btn = document.getElementById("btnRecruit");
   btn.disabled = S.disc.length >= cap || S.stone < cost;
   btn.textContent = S.disc.length >= cap ? "弟子已满" : "招募弟子（" + cost + "◆）";
-  document.getElementById("discCap").textContent = "弟子 " + S.disc.length + " / " + cap + "（突破境界提升上限）";
+  document.getElementById("discCap").textContent = "弟子 " + S.disc.length + " / " + cap + "（境界突破或建弟子居提升上限）";
   document.getElementById("powTotal").textContent = "宗门总战力：" + totalPow();
   const list = document.getElementById("discList");
   list.innerHTML = "";
