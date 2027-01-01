@@ -46,33 +46,69 @@ export async function onRequest(context){
       return json({ ok: true, rank, board: board.slice(-50), boss });
     }
 
-    // 云存档：按 UID 读取（跨设备同步）
+    // 云存档：按 UID 读取（密码哈希鉴权）
     if (request.method === "GET" && action === "load"){
       const uid = String(url.searchParams.get("uid") || "").slice(0, 40);
+      const auth = String(url.searchParams.get("auth") || "").slice(0, 128);
       if (!uid) return json({ ok: false, error: "no uid" }, 400);
+      const expected = await env.LEADERBOARD.get("auth:" + uid);
+      if (expected && expected !== auth){
+        return json({ ok: false, error: "密码错误，无法读取该存档" }, 401);
+      }
       const save = await getJson(env, "save:" + uid, null);
-      return json({ ok: true, save, rev: (save && save.cloudRev) || 0 });
+      return json({ ok: true, save, rev: (save && save.cloudRev) || 0, protected: !!expected });
     }
 
-    // 云存档：按 UID 保存（带修订号冲突检测）
+    // 云存档：按 UID 保存（密码哈希鉴权 + 修订号冲突检测）
     if (request.method === "POST" && action === "save"){
       const b = await request.json().catch(() => ({}));
       const uid = String(b.uid || "").slice(0, 40);
+      const auth = String(b.auth || "").slice(0, 128);
       if (!uid || !b.data) return json({ ok: false, error: "bad request" }, 400);
+      const expected = await env.LEADERBOARD.get("auth:" + uid);
+      if (expected && expected !== auth){
+        return json({ ok: false, error: "密码错误，无法写入该存档" }, 401);
+      }
       const cur = await getJson(env, "save:" + uid, null);
       const curRev = (cur && cur.cloudRev) || 0;
       const data = b.data;
       const baseRev = b.baseRev;
-      // 另一台设备已有更新进度且客户端基于旧版本：返回冲突让客户端拉最新
       if (cur && baseRev != null && curRev !== baseRev && (cur.updatedAt || 0) > (data.updatedAt || 0)){
         return json({ ok: false, conflict: true, rev: curRev, remote: cur });
       }
       const newRev = curRev + 1;
-      data.uid = uid;            // 强制以请求的 uid 为准，防止覆盖他人档案
+      data.uid = uid;
       data.cloudRev = newRev;
       data.updatedAt = Date.now();
       await putJson(env, "save:" + uid, data);
       return json({ ok: true, rev: newRev });
+    }
+
+    // 设置 / 修改密码（需旧哈希，首次设置可空）
+    if (request.method === "POST" && action === "password"){
+      const b = await request.json().catch(() => ({}));
+      const uid = String(b.uid || "").slice(0, 40);
+      const oldAuth = String(b.oldAuth || "").slice(0, 128);
+      const newAuth = String(b.newAuth || "").slice(0, 128);
+      if (!uid || !newAuth) return json({ ok: false, error: "bad request" }, 400);
+      const expected = await env.LEADERBOARD.get("auth:" + uid);
+      if (expected && expected !== oldAuth){
+        return json({ ok: false, error: "原密码错误" }, 401);
+      }
+      await env.LEADERBOARD.put("auth:" + uid, newAuth);
+      return json({ ok: true, protected: true });
+    }
+
+    // 验证 ID + 密码（换设备登录）
+    if (request.method === "POST" && action === "verify"){
+      const b = await request.json().catch(() => ({}));
+      const uid = String(b.uid || "").slice(0, 40);
+      const auth = String(b.auth || "").slice(0, 128);
+      if (!uid) return json({ ok: false, error: "no uid" }, 400);
+      const expected = await env.LEADERBOARD.get("auth:" + uid);
+      if (!expected) return json({ ok: true, protected: false });
+      if (expected !== auth) return json({ ok: false, error: "ID 或密码错误" }, 401);
+      return json({ ok: true, protected: true });
     }
 
     // 天骄榜：提交（uid 幂等）
