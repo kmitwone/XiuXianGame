@@ -511,8 +511,8 @@ button{font-family:inherit; cursor:pointer;}
     <!-- 说明 -->
     <div class="tabBody" id="tab-help">
       <div class="helpIntro">
-        <div class="helpTitle">元素仙途 · 格物宗 <span id="helpVer">v0.6.0</span></div>
-        <div class="helpLead">一款「科学修仙」放置游戏：你是格物宗掌门，弟子用灵质六行（风火雷电光暗）与元素周期表两两化合，把氢氧碳氮炼成功法、丹药与宗门至宝，养弟子、建宗门、斩妖兽，直至合道。首次进入需绑定道号，每位道友独享独立 ID 与存档。</div>
+        <div class="helpTitle">元素仙途 · 格物宗 <span id="helpVer">v0.7.0</span></div>
+        <div class="helpLead">一款「科学修仙」放置游戏：你是格物宗掌门，弟子用灵质六行（风火雷电光暗）与元素周期表两两化合，把氢氧碳氮炼成功法、丹药与宗门至宝，养弟子、建宗门、斩妖兽，直至合道。首次进入需绑定道号，每位道友独享独立 ID，进度经 Cloudflare KV 跨设备自动同步。</div>
       </div>
 
       <div class="secT">〇、道籍与账号</div>
@@ -582,7 +582,8 @@ button{font-family:inherit; cursor:pointer;}
       <div class="secT">五、版本与存档</div>
       <div class="helpBox">
         <ul class="helpUl">
-          <li>当前版本：<b id="helpVer2">v0.6.0</b> · 网页版托管于 Cloudflare Pages，桌面版更新源为 Cloudflare（约 150KB 轻量包）+ GitHub 全量兜底。</li>
+          <li><b>跨设备同步</b>：同一道号 + ID 在手机、电脑、网页版、桌面版之间自动同步存档（存于 Cloudflare KV），每隔约 10 秒上传变更；打开游戏或切换账号时先拉取云端最新进度，再恢复挂机。顶栏「道籍」可手动「立即同步」并查看状态。ID 即账号凭证，请妥善保存。</li>
+          <li>当前版本：<b id="helpVer2">v0.7.0</b> · 网页版托管于 Cloudflare Pages，桌面版更新源为 Cloudflare（约 150KB 轻量包）+ GitHub 全量兜底。</li>
           <li>进度按独立 ID 保存在浏览器（网页版）或本机（桌面版），同一设备可建多个账号互不干扰；天下排行榜与留言则按道号和 ID 全服互通。清除浏览器数据会丢失本地进度。</li>
           <li>在线地址：xiuxian-game-15b.pages.dev · 手机与电脑均可游玩。</li>
         </ul>
@@ -627,19 +628,23 @@ button{font-family:inherit; cursor:pointer;}
 <div id="accountModal"><div class="accCard">
   <div class="accHeader">道籍与账号</div>
   <div class="accNow" id="accNow"></div>
+  <div style="margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:8px;font-size:12px;color:var(--dim)">
+    云端同步（同一 ID 跨手机 / 电脑）：<span id="syncStatus" style="color:var(--green)">未同步</span>
+  </div>
   <div class="subT" style="margin:12px 0 8px">◆ 本机已有档案（点击切换）</div>
   <div id="accList"></div>
   <div style="display:flex;gap:8px;margin-top:12px">
+    <button id="btnSyncNow" style="flex:1;padding:8px;border:1px solid var(--green);border-radius:6px;background:rgba(127,212,138,.1);color:var(--green);font-size:12px">立即同步云端</button>
     <button id="btnNewAcc" style="flex:1;padding:8px;border:1px solid var(--gold);border-radius:6px;background:rgba(232,197,122,.1);color:var(--gold);font-size:12px">新建独立账号</button>
-    <button id="btnAccClose" style="flex:1;padding:8px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--dim);font-size:12px">返回宗门</button>
   </div>
+  <button id="btnAccClose" style="width:100%;padding:8px;margin-top:8px;border:1px solid var(--line);border-radius:6px;background:none;color:var(--dim);font-size:12px">返回宗门</button>
 </div></div>
 
 <div id="toasts"></div>
 
 <script>
 "use strict";
-const VERSION = "0.6.0";
+const VERSION = "0.7.0";
 /* =====================================================
    元素仙途 · 格物宗 —— 科学修仙放置游戏
    核心循环：弟子产出灵气 → 化合元素 → 功法/宝物 → 探秘境 → 突破
@@ -1031,6 +1036,10 @@ const LAST_UID_KEY = "yuansu_xiantu_last_uid";  // 最近登录账号
 let S = null;
 let GAME_STARTED = false;   // 绑定道号前挂机完全暂停
 let LEGACY_DATA = null;     // 旧存档待继承
+let CLOUD_READY = false;    // 云端校验完成前暂停挂机（防旧设备覆盖）
+let SYNC_STATUS = "未同步";
+let SYNCING = false;
+let lastSyncAt = 0;
 
 function accountKey(uid){ return "yuansu_xiantu_v1_" + uid; }
 function makeUid(){
@@ -1066,10 +1075,12 @@ function normalizeState(obj){
 }
 function save(){
   if(!S || !S.uid || !GAME_STARTED) return;
+  S.updatedAt = Date.now();
   try{
     localStorage.setItem(accountKey(S.uid), JSON.stringify(S));
     localStorage.setItem(LAST_UID_KEY, S.uid);
   }catch(e){}
+  if(CLOUD_READY) cloudSave(false);
 }
 function listAccounts(){
   const out = [];
@@ -1135,23 +1146,27 @@ function bindIdentity(input){
   renderAll();
   syncActors();
   checkBreakReady();
+  cloudLoad();
   return true;
 }
 function switchAccount(uid){
   save();
   if(loadAccount(uid)){
     GAME_STARTED = true;
+    CLOUD_READY = false;
     renderAll();
     syncActors();
     checkBreakReady();
     closeAccountModal();
     toast("已切换至「" + S.handle + "」的独立档案");
+    cloudLoad();
   }
 }
 function newAccount(){
   save();
   S = defaultState();
   GAME_STARTED = false;
+  CLOUD_READY = false;
   closeAccountModal();
   openBindModal();
 }
@@ -1835,7 +1850,7 @@ function checkBreakReady(){
 
 /* ---------- 自动参悟 ---------- */
 setInterval(() => {
-  if(!GAME_STARTED || !S) return;
+  if(!GAME_STARTED || !CLOUD_READY || !S) return;
   if(S.realm < 1) return;
   if(S.qi < 15) return;
   const pool = S.discovered.filter(k => !OUT[k] || OUT[k].k === "m");
@@ -2019,6 +2034,77 @@ document.getElementById("btnAccount").onclick = openAccountModal;
 document.getElementById("btnAccClose").onclick = closeAccountModal;
 document.getElementById("btnNewAcc").onclick = newAccount;
 document.getElementById("accountModal").onclick = e => { if(e.target.id === "accountModal") closeAccountModal(); };
+
+/* ---------- 云存档同步（Cloudflare KV · 跨设备） ---------- */
+function renderSyncStatus(){
+  const el = document.getElementById("syncStatus");
+  if(el) el.textContent = SYNC_STATUS;
+}
+function applyCloudState(remote){
+  S = normalizeState(remote);
+  S.cloudRev = remote.cloudRev || 0;
+  S.updatedAt = remote.updatedAt || Date.now();
+  GAME_STARTED = true;
+  try{ localStorage.setItem(accountKey(S.uid), JSON.stringify(S)); }catch(e){}
+  renderAll(); syncActors(); checkBreakReady(); renderIdentity();
+  toast("已从云端同步最新进度（" + S.handle + "）");
+}
+function cloudSave(force){
+  if(!GAME_STARTED || !S || !S.uid || SYNCING) return;
+  if(!force && Date.now() - lastSyncAt < 10000) return;
+  SYNCING = true;
+  SYNC_STATUS = "同步中…";
+  renderSyncStatus();
+  const payload = Object.assign({}, S, { updatedAt: Date.now() });
+  worldFetch("action=save", {
+    method: "POST",
+    headers: {"Content-Type": "application/json"},
+    body: JSON.stringify({ uid: S.uid, baseRev: S.cloudRev || 0, data: payload })
+  }).then(r => {
+    SYNCING = false;
+    if(!r){ SYNC_STATUS = "离线（本地进度已保存）"; }
+    else if(r.ok){
+      S.cloudRev = r.rev;
+      S.updatedAt = payload.updatedAt;
+      lastSyncAt = Date.now();
+      SYNC_STATUS = "已同步 · " + new Date().toLocaleTimeString();
+      try{ localStorage.setItem(accountKey(S.uid), JSON.stringify(S)); }catch(e){}
+    } else if(r.conflict && r.remote){
+      applyCloudState(r.remote);
+      SYNC_STATUS = "已取回另一台设备的更新进度";
+    } else {
+      SYNC_STATUS = "云端暂不可用";
+    }
+    renderSyncStatus();
+  });
+}
+function cloudLoad(){
+  if(!GAME_STARTED || !S || !S.uid){ CLOUD_READY = true; return; }
+  SYNC_STATUS = "读取云端…";
+  renderSyncStatus();
+  worldFetch("action=load&uid=" + encodeURIComponent(S.uid)).then(r => {
+    if(!r){
+      CLOUD_READY = true;
+      SYNC_STATUS = "离线（本地进度可用）";
+      renderSyncStatus();
+      return;
+    }
+    const remote = r.save;
+    const localUpdated = S.updatedAt || 0;
+    const remoteUpdated = (remote && remote.updatedAt) || 0;
+    if(remote && remote.uid === S.uid && remoteUpdated > localUpdated){
+      applyCloudState(remote);
+      SYNC_STATUS = "已恢复云端进度（" + S.handle + "）";
+    } else {
+      S.cloudRev = r.rev || 0;
+      cloudSave(true);
+    }
+    CLOUD_READY = true;
+    lastSyncAt = Date.now();
+    renderSyncStatus();
+  });
+}
+document.getElementById("btnSyncNow").onclick = () => cloudSave(true);
 // 秘境胜利自动为全服讨伐出力
 const _settleBattle = settleBattle;
 settleBattle = function(win){
@@ -2035,7 +2121,7 @@ document.querySelector('[data-tab=world]').addEventListener("click", startWorld)
 /* ---------- 主循环（资源tick） ---------- */
 let lastTick = Date.now();
 setInterval(() => {
-  if(!GAME_STARTED || !S) return;
+  if(!GAME_STARTED || !CLOUD_READY || !S) return;
   const now = Date.now();
   const dt = Math.min((now - lastTick) / 1000, 5);
   lastTick = now;
@@ -2580,6 +2666,7 @@ if(!GAME_STARTED){
   openBindModal();
 } else {
   toast("欢迎回到格物宗，" + S.handle + "（ID: " + S.uid + "）");
+  cloudLoad();
 }
 </script>
 </body>

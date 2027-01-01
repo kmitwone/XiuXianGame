@@ -1,7 +1,7 @@
 {
   "name": "yuansu-xiantu",
   "productName": "元素仙途",
-  "version": "0.6.0",
+  "version": "0.7.0",
   "description": "科学修仙放置游戏 —— 灵质六行与元素周期表化合功法",
   "main": "main.js"
 }

@@ -46,6 +46,35 @@ export async function onRequest(context){
       return json({ ok: true, rank, board: board.slice(-50), boss });
     }
 
+    // 云存档：按 UID 读取（跨设备同步）
+    if (request.method === "GET" && action === "load"){
+      const uid = String(url.searchParams.get("uid") || "").slice(0, 40);
+      if (!uid) return json({ ok: false, error: "no uid" }, 400);
+      const save = await getJson(env, "save:" + uid, null);
+      return json({ ok: true, save, rev: (save && save.cloudRev) || 0 });
+    }
+
+    // 云存档：按 UID 保存（带修订号冲突检测）
+    if (request.method === "POST" && action === "save"){
+      const b = await request.json().catch(() => ({}));
+      const uid = String(b.uid || "").slice(0, 40);
+      if (!uid || !b.data) return json({ ok: false, error: "bad request" }, 400);
+      const cur = await getJson(env, "save:" + uid, null);
+      const curRev = (cur && cur.cloudRev) || 0;
+      const data = b.data;
+      const baseRev = b.baseRev;
+      // 另一台设备已有更新进度且客户端基于旧版本：返回冲突让客户端拉最新
+      if (cur && baseRev != null && curRev !== baseRev && (cur.updatedAt || 0) > (data.updatedAt || 0)){
+        return json({ ok: false, conflict: true, rev: curRev, remote: cur });
+      }
+      const newRev = curRev + 1;
+      data.uid = uid;            // 强制以请求的 uid 为准，防止覆盖他人档案
+      data.cloudRev = newRev;
+      data.updatedAt = Date.now();
+      await putJson(env, "save:" + uid, data);
+      return json({ ok: true, rev: newRev });
+    }
+
     // 天骄榜：提交（uid 幂等）
     if (request.method === "POST" && action === "rank"){
       const b = await request.json().catch(() => ({}));
