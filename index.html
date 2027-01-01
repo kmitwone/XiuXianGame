@@ -30,6 +30,10 @@ button{font-family:inherit; cursor:pointer;}
   padding:3px 12px; border:1px solid var(--gold); border-radius:12px;
   color:var(--gold); font-size:13px; background:rgba(232,197,122,.08);
 }
+.verBadge{
+  font-size:11px; color:var(--dim); border:1px solid var(--line);
+  border-radius:8px; padding:2px 7px; font-family:monospace;
+}
 #expWrap{flex:1; max-width:340px;}
 #expWrap .lbl{font-size:11px; color:var(--dim); display:flex; justify-content:space-between; margin-bottom:3px;}
 #expBar{height:9px; background:#0a0c10; border:1px solid var(--line); border-radius:5px; overflow:hidden;}
@@ -283,6 +287,23 @@ button{font-family:inherit; cursor:pointer;}
 .worldList .wname{color:var(--gold2);} .worldList .wmeta{color:var(--dim); font-size:11px;}
 .worldList .wmsg{color:var(--ink);}
 .worldList .empty{color:var(--dim); text-align:center; padding:14px 0;}
+/* ===== 说明页 ===== */
+.helpIntro{padding:12px 14px; border:1px solid var(--gold); border-radius:10px; background:rgba(232,197,122,.06); margin-bottom:14px;}
+.helpTitle{font-size:16px; color:var(--gold); font-weight:bold; letter-spacing:1px; margin-bottom:6px;}
+.helpTitle span{font-size:11px; color:var(--dim); font-weight:normal; margin-left:6px; font-family:monospace;}
+.helpLead{font-size:12px; color:var(--ink); line-height:1.8;}
+.secT{font-size:13px; color:var(--gold); margin:14px 0 7px; letter-spacing:1px;}
+.helpBox{border:1px solid var(--line); border-radius:8px; background:var(--panel2); padding:10px 14px;}
+.flow{font-size:12px; color:var(--gold2); line-height:1.8; padding-bottom:8px; border-bottom:1px solid var(--line); margin-bottom:8px;}
+.helpUl,.helpOl{padding-left:18px; font-size:12px; line-height:1.9; color:var(--ink);}
+.helpUl li,.helpOl li{margin-bottom:5px;}
+.helpBox b{color:var(--gold2);}
+.helpTab{width:100%; border-collapse:collapse; font-size:11px; margin-top:10px;}
+.helpTab th,.helpTab td{border:1px solid var(--line); padding:5px 7px; text-align:left;}
+.helpTab th{color:var(--gold); background:rgba(232,197,122,.06);}
+.helpTab td{color:var(--ink);}
+.keyPath{color:var(--blue); font-family:monospace; font-size:11px;}
+.helpTip{margin-top:10px; padding:8px 10px; border-left:2px solid var(--gold); background:rgba(232,197,122,.05); font-size:11px; color:var(--dim); line-height:1.8;}
 .toast{
   padding:9px 16px; background:rgba(22,26,34,.95); border:1px solid var(--gold); border-radius:8px;
   font-size:12px; color:var(--gold2); animation:tIn .25s ease; max-width:300px;
@@ -309,7 +330,7 @@ button{font-family:inherit; cursor:pointer;}
   #sceneTip{display:none;}
   #panel{display:block; width:100%;}
   #tabs{position:sticky; top:52px; z-index:55; background:var(--panel); box-shadow:0 2px 8px rgba(0,0,0,.3);}
-  #tabs button{padding:12px 0; font-size:14px;}
+  #tabs button{padding:12px 0; font-size:12px;}
   .tabBody{overflow:visible;}
   .btBox{padding:10px;}
   #btCv{height:280px;}
@@ -326,6 +347,7 @@ button{font-family:inherit; cursor:pointer;}
 
 <header id="hdr">
   <div id="sectName">格物宗</div>
+  <div class="verBadge" id="verBadge">v0.5.1</div>
   <div class="realmBadge" id="realmBadge">炼气期</div>
   <div id="expWrap">
     <div class="lbl"><span>修为</span><span id="expTxt">0 / 100</span></div>
@@ -350,6 +372,7 @@ button{font-family:inherit; cursor:pointer;}
       <button data-tab="sect">宗门</button>
       <button data-tab="dungeon">秘境</button>
       <button data-tab="world">天下</button>
+      <button data-tab="help">说明</button>
     </nav>
 
     <!-- 合成台 -->
@@ -440,6 +463,77 @@ button{font-family:inherit; cursor:pointer;}
         <div id="boardList" class="worldList"></div>
       </div>
     </div>
+
+    <!-- 说明 -->
+    <div class="tabBody" id="tab-help">
+      <div class="helpIntro">
+        <div class="helpTitle">元素仙途 · 格物宗 <span id="helpVer">v0.5.1</span></div>
+        <div class="helpLead">一款「科学修仙」放置游戏：你是格物宗掌门，弟子用灵质六行（风火雷电光暗）与元素周期表两两化合，把氢氧碳氮炼成功法、丹药与宗门至宝，养弟子、建宗门、斩妖兽，直至合道。</div>
+      </div>
+
+      <div class="secT">一、核心循环</div>
+      <div class="helpBox">
+        <div class="flow">弟子挂机产灵气 → 合成台化合 → 发现新物得修为/灵石 → 装备功法·炼丹·建宗门 → 秘境斩妖 → 突破境界</div>
+        <ul class="helpUl">
+          <li><b>合成台</b>：选两种材料放入左右槽，点「化合」耗 8 灵气。首次发现新产物得修为+灵石（稀有度越高越多），重复炼出则入库存。共 135 种产物、154 种组合。</li>
+          <li><b>元素解锁</b>：开局有风火雷电光暗 + 氢氧碳氮；在「万象阁」用灵石买钠/硫/氯（筑基）、铁/硅（金丹）、锂/金（元婴）、铀（化神）。</li>
+          <li><b>弟子</b>：挂机产灵气与修为；五档灵根资质（凡/良/优/极/仙，战力倍率 1~1.8）；每人可装备 1 本功法；洗髓丹可提升资质。</li>
+          <li><b>宗门</b>：6 种建筑灵石升级，聚灵阵(灵气)、悟道堂(修为)、藏经阁(战力)、炼丹房(丹效)、护山大阵(掉落)、弟子居(扩容)。</li>
+          <li><b>丹药阁</b>（弟子页）：聚气丹 +80 修为、破境丹 +400、培元丹灵气全满、洗髓丹资质 +1、疗伤丹护体免伤一场。</li>
+          <li><b>秘境</b>：黑风寨(战力10) → 混沌墟(5000) 六档，战力达标必胜，胜利掉灵石修为、点亮妖兽志。</li>
+          <li><b>自动参悟</b>：筑基后每 30 秒弟子自行随机化合一次，挂机也能出新物。</li>
+        </ul>
+      </div>
+
+      <div class="secT">二、个人怎么玩（推荐路线）</div>
+      <div class="helpBox">
+        <ol class="helpOl">
+          <li><b>开局先乱合</b>：氢+氧=水、火+风=焚风、光+暗=混沌、氢+氢=轻气……前期靠「首次发现」最快涨修为和灵石。</li>
+          <li><b>修为 100 → 突破筑基</b>：解锁钠/硫/氯、藏经阁、炼丹房、自动参悟。买钠(50◆)，水+钠炸出《爆裂水遁术》装给弟子，即可打黑风寨。</li>
+          <li><b>滚雪球</b>：刷秘境赚灵石 → 升聚灵阵/悟道堂 → 招高资质弟子 → 买新元素合更强功法 → 炼丹 → 继续突破。</li>
+          <li><b>化神取铀</b>：修为 5000 后买铀(1500◆)，铀+铀=裂变核，再与混沌合成《开天诀》通关。</li>
+        </ol>
+        <table class="helpTab">
+          <tr><th>境界</th><th>突破修为</th><th>新增元素 / 玩法</th></tr>
+          <tr><td>炼气期</td><td>0（初始）</td><td>六灵质 + 氢氧碳氮、合成与秘境</td></tr>
+          <tr><td>筑基期</td><td>100</td><td>钠/硫/氯、自动参悟、藏经阁/炼丹房</td></tr>
+          <tr><td>金丹期</td><td>400</td><td>铁/硅、护山大阵</td></tr>
+          <tr><td>元婴期</td><td>1500</td><td>锂/金、弟子居</td></tr>
+          <tr><td>化神期</td><td>5000</td><td>铀（裂变核与核武功法）</td></tr>
+          <tr><td>合道期</td><td>15000</td><td>境界圆满，可继续收集全图鉴</td></tr>
+        </table>
+      </div>
+
+      <div class="secT">三、多人怎么玩（「天下」页，全服互通）</div>
+      <div class="helpBox">
+        <ul class="helpUl">
+          <li><b>万兽潮 · 世界 Boss</b>：全服共享血量的万兽之王。每次秘境胜利自动贡献伤害（战力×2），也可点「全力一击」；击杀者留名万兽志，下一代血量 ×1.5 无限轮转。</li>
+          <li><b>天骄榜</b>：点「上榜/刷新我的名次」上传战力，显示全服前 50 及你的名次。</li>
+          <li><b>传音阁</b>：全服留言板，80 字以内，同 IP 60 秒一条。</li>
+          <li><b>道号</b>：可自定义行走天下的名号。在线版与桌面版同服，数据存于 Cloudflare KV，每 30 秒刷新。</li>
+        </ul>
+      </div>
+
+      <div class="secT">四、怎么才算通过</div>
+      <div class="helpBox">
+        <ul class="helpUl">
+          <li><b>境界终点</b>：突破至<b>合道期</b>（15,000 修为），宗门圆满。</li>
+          <li><b>真结局通关（推荐）</b>：合成终极功法<b>《开天诀》</b>（战力 500）——
+            <span class="keyPath">光 + 暗 = 混沌</span>（开局即可）→ 突破化神买铀 → <span class="keyPath">铀 + 铀 = 裂变核</span>（触发蘑菇云）→ <span class="keyPath">混沌 + 裂变核 = 开天诀</span>，即合道通关。</li>
+          <li>另：<span class="keyPath">裂变核 + 雷 = 《核爆·湮灭莲》</span>（战力 300）是最强实战功法，但并非通关条件。</li>
+        </ul>
+        <div class="helpTip">彩蛋提示：钠遇水爆炸、水电解还原氢氧、王水溶金、氨+酸=爆灵肥、暗+金=石油（石化焰）、灵盐+水=培元丹（生理盐水）、灵盐+漂液=消灵水（八四）、氢光谱（量子）、裂变核蘑菇云……</div>
+      </div>
+
+      <div class="secT">五、版本与存档</div>
+      <div class="helpBox">
+        <ul class="helpUl">
+          <li>当前版本：<b id="helpVer2">v0.5.1</b> · 网页版托管于 Cloudflare Pages，桌面版更新源为 Cloudflare（约 150KB 轻量包）+ GitHub 全量兜底。</li>
+          <li>进度自动保存在浏览器（网页版）或本机（桌面版），与排行榜/留言等全服数据相互独立；清除浏览器数据会丢失本地进度。</li>
+          <li>在线地址：xiuxian-game-15b.pages.dev · 手机与电脑均可游玩。</li>
+        </ul>
+      </div>
+    </div>
   </div>
 </div>
 
@@ -468,6 +562,7 @@ button{font-family:inherit; cursor:pointer;}
 
 <script>
 "use strict";
+const VERSION = "0.5.1";
 /* =====================================================
    元素仙途 · 格物宗 —— 科学修仙放置游戏
    核心循环：弟子产出灵气 → 化合元素 → 功法/宝物 → 探秘境 → 突破
@@ -2242,6 +2337,10 @@ function drawActor(a, time){
 
 /* ---------- 启动 ---------- */
 load();
+["verBadge", "helpVer", "helpVer2"].forEach(id => {
+  const el = document.getElementById(id);
+  if(el) el.textContent = "v" + VERSION;
+});
 S.treasures = S.discovered.filter(k => OUT[k] && OUT[k].k === "t");
 renderAll();
 checkBreakReady();
