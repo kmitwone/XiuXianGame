@@ -23,27 +23,29 @@ function createWindow(){
   win.loadFile(path.join(__dirname, "index.html"));
 }
 
-/* ================= 自动更新 =================
-   流程：启动 3s 后请求 GitHub latest release
-   → 比较版本 → 提示用户 → 下载 desktop zip 到 exe 旁
-   → 写出 ASCII 更新脚本 _update.ps1 → 确认后退出并由脚本解压覆盖、重启 */
+/* ================= 自动更新（双模式双源） =================
+   主源：Cloudflare Pages（version.json + app-update.zip 轻量包，国内可达）
+   兜底：GitHub Releases（全量包）
+   mode = "app"  ：仅更新 resources/app（约 200KB，秒下）
+   mode = "full" ：全量包（Electron 升级时才用） */
 
-const REPO_API = "https://api.github.com/repos/kmitwone/XiuXianGame/releases/latest";
+const CF_MANIFEST = "https://xiuxian-game.pages.dev/version.json";
+const GH_API = "https://api.github.com/repos/kmitwone/XiuXianGame/releases/latest";
 const UPDATER_PS1 = [
-  "param([string]$ZipPath)",
+  "param([string]$ZipPath, [string]$DestPath)",
   "$ErrorActionPreference = 'SilentlyContinue'",
-  "$root = $PSScriptRoot",
-  "$exe = Join-Path $root 'XiuXianGame.exe'",
+  "$exe = Join-Path $PSScriptRoot 'XiuXianGame.exe'",
   "for ($i = 0; $i -lt 30; $i++) {",
   "  $p = Get-Process -Name 'XiuXianGame' -ErrorAction SilentlyContinue",
   "  if (-not $p) { break }",
   "  Start-Sleep -Milliseconds 500",
   "}",
-  "Expand-Archive -Path $ZipPath -DestinationPath $root -Force",
+  "New-Item -ItemType Directory -Force -Path $DestPath | Out-Null",
+  "Expand-Archive -Path $ZipPath -DestinationPath $DestPath -Force",
   "Start-Sleep -Milliseconds 800",
   "Start-Process -FilePath $exe",
   "Remove-Item -Path $ZipPath -Force",
-  "Remove-Item -Path (Join-Path $root '_update.ps1') -Force",
+  "Remove-Item -Path (Join-Path $PSScriptRoot '_update.ps1') -Force",
   ""
 ].join("\r\n");
 
@@ -57,44 +59,60 @@ function isNewer(remote, local){
   return false;
 }
 
-function checkUpdate(){
-  const req = https.get(REPO_API, {
-    headers: { "User-Agent": "XiuXianGame-App", "Accept": "application/vnd.github+json" }
+function getJSON(url, cb){
+  const req = https.get(url, {
+    headers: { "User-Agent": "XiuXianGame-App", "Accept": "application/json" }
   }, res => {
     let data = "";
     res.on("data", c => data += c);
     res.on("end", () => {
-      try {
-        const rel = JSON.parse(data);
-        const tag = (rel.tag_name || "").replace(/^v/, "");
-        if (!tag || !isNewer(tag, app.getVersion())) return;
-        const asset = (rel.assets || []).find(a => /desktop-win64\.zip$/i.test(a.name));
-        if (!asset) return;
-        promptUpdate(tag, asset.browser_download_url);
-      } catch (e) { /* 静默 */ }
+      try { cb(JSON.parse(data)); } catch (e) { cb(null); }
     });
   });
-  req.on("error", () => {});
-  req.setTimeout(12000, () => req.destroy());
+  req.on("error", () => cb(null));
+  req.setTimeout(12000, () => { req.destroy(); cb(null); });
 }
 
-function promptUpdate(ver, url){
+function checkUpdate(){
+  // 主源：Cloudflare 清单 {version, zip, mode}
+  getJSON(CF_MANIFEST, m => {
+    if (m && m.version && m.zip && isNewer(String(m.version), app.getVersion())){
+      const zipURL = /^https?:/i.test(m.zip) ? m.zip : CF_MANIFEST.replace(/\/version\.json$/, "") + m.zip;
+      promptUpdate(String(m.version), zipURL, m.mode === "full" ? "full" : "app");
+      return;
+    }
+    // 兜底：GitHub Releases（全量包）
+    getJSON(GH_API, rel => {
+      if (!rel || !rel.tag_name) return;
+      const tag = rel.tag_name.replace(/^v/, "");
+      if (!isNewer(tag, app.getVersion())) return;
+      const asset = (rel.assets || []).find(a => /desktop-win64\.zip$/i.test(a.name));
+      if (asset) promptUpdate(tag, asset.browser_download_url, "full");
+    });
+  });
+}
+
+function promptUpdate(ver, url, mode){
+  const light = mode === "app";
   dialog.showMessageBox({
     type: "info",
     title: "发现新版本",
     message: "新版本 v" + ver + " 已发布！当前版本 v" + app.getVersion(),
-    detail: "点击「立即更新」将自动下载更新包（约 150 MB）并完成安装，游戏存档不受影响。",
+    detail: light
+      ? "点击「立即更新」下载轻量更新包（约 0.2 MB，数秒完成），存档不受影响。"
+      : "点击「立即更新」将自动下载完整更新包（约 150 MB）并完成安装，游戏存档不受影响。",
     buttons: ["立即更新", "下次再说"],
     defaultId: 0,
     cancelId: 1,
     noLink: true
   }).then(({ response }) => {
-    if (response === 0) downloadUpdate(ver, url);
+    if (response === 0) downloadUpdate(ver, url, mode);
   });
 }
 
-function downloadUpdate(ver, url){
+function downloadUpdate(ver, url, mode){
   const root = path.join(__dirname, "..", "..");
+  const dest = mode === "app" ? __dirname : root;   // app 模式覆盖 resources/app；full 模式覆盖根目录
   const zipPath = path.join(root, "_update.zip");
   const file = fs.createWriteStream(zipPath);
   let redirects = 0;
@@ -125,7 +143,8 @@ function downloadUpdate(ver, url){
             if (response === 0){
               const { spawn } = require("child_process");
               spawn("powershell.exe",
-                ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(root, "_update.ps1"), "-ZipPath", zipPath],
+                ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", path.join(root, "_update.ps1"),
+                 "-ZipPath", zipPath, "-DestPath", dest],
                 { detached: true, stdio: "ignore", windowsHide: true }
               ).unref();
               app.quit();
