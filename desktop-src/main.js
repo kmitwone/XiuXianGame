@@ -29,7 +29,7 @@ function createWindow(){
    mode = "app"  ：仅更新 resources/app（约 200KB，秒下）
    mode = "full" ：全量包（Electron 升级时才用） */
 
-const CF_MANIFEST = "https://xiuxian-game.pages.dev/version.json";
+const CF_MANIFEST = "https://xiuxian-game-15b.pages.dev/version.json";
 const GH_API = "https://api.github.com/repos/kmitwone/XiuXianGame/releases/latest";
 const UPDATER_PS1 = [
   "param([string]$ZipPath, [string]$DestPath)",
