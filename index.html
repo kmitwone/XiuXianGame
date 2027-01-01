@@ -1,0 +1,1302 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>元素仙途 · 格物宗</title>
+<style>
+:root{
+  --bg:#0d0f14; --panel:#161a22; --panel2:#1d2230; --line:#2a3040;
+  --gold:#e8c57a; --gold2:#f5d99b; --ink:#d8d2c4; --dim:#8a92a3;
+  --purple:#b48cff; --red:#ff7a6b; --green:#7fd48a; --blue:#5ab8ff;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html,body{height:100%;}
+body{
+  background:var(--bg); color:var(--ink);
+  font-family:"Microsoft YaHei","PingFang SC",sans-serif;
+  overflow:hidden; user-select:none;
+}
+button{font-family:inherit; cursor:pointer;}
+
+/* ===== 顶栏 ===== */
+#hdr{
+  height:56px; display:flex; align-items:center; gap:14px; padding:0 16px;
+  background:linear-gradient(180deg,#1a1f2b,#12151d);
+  border-bottom:1px solid var(--line);
+}
+#sectName{font-size:18px; font-weight:bold; color:var(--gold); letter-spacing:2px; text-shadow:0 0 8px rgba(232,197,122,.4);}
+.realmBadge{
+  padding:3px 12px; border:1px solid var(--gold); border-radius:12px;
+  color:var(--gold); font-size:13px; background:rgba(232,197,122,.08);
+}
+#expWrap{flex:1; max-width:340px;}
+#expWrap .lbl{font-size:11px; color:var(--dim); display:flex; justify-content:space-between; margin-bottom:3px;}
+#expBar{height:9px; background:#0a0c10; border:1px solid var(--line); border-radius:5px; overflow:hidden;}
+#expFill{height:100%; width:0%; background:linear-gradient(90deg,#8a5cff,#b48cff); transition:width .3s;}
+.res{font-size:14px; white-space:nowrap;}
+.res b{color:var(--gold2);}
+#btnBreak{
+  padding:6px 18px; border:1px solid var(--gold); border-radius:6px;
+  background:rgba(232,197,122,.12); color:var(--gold); font-size:14px; font-weight:bold;
+}
+#btnBreak:disabled{opacity:.35; cursor:not-allowed;}
+#btnBreak.ready{animation:pulse 1.2s infinite; box-shadow:0 0 14px rgba(232,197,122,.5);}
+@keyframes pulse{0%,100%{filter:brightness(1);}50%{filter:brightness(1.6);}}
+
+/* ===== 布局 ===== */
+#layout{display:flex; height:calc(100% - 56px);}
+#sceneWrap{flex:1.15; position:relative; min-width:0; border-right:1px solid var(--line);}
+#cv{width:100%; height:100%; display:block;}
+#sceneTip{
+  position:absolute; left:10px; bottom:10px; font-size:11px; color:var(--dim);
+  background:rgba(10,12,16,.6); padding:4px 10px; border-radius:4px; pointer-events:none;
+}
+#panel{flex:1; display:flex; flex-direction:column; min-width:420px; max-width:560px; background:var(--panel);}
+
+/* ===== Tabs ===== */
+#tabs{display:flex; border-bottom:1px solid var(--line);}
+#tabs button{
+  flex:1; padding:11px 0; background:none; border:none; color:var(--dim);
+  font-size:14px; border-bottom:2px solid transparent;
+}
+#tabs button.on{color:var(--gold); border-bottom-color:var(--gold); background:rgba(232,197,122,.05);}
+.tabBody{flex:1; overflow-y:auto; padding:14px; display:none;}
+.tabBody.on{display:block;}
+.tabBody::-webkit-scrollbar{width:8px;}
+.tabBody::-webkit-scrollbar-thumb{background:var(--line); border-radius:4px;}
+
+/* ===== 合成台 ===== */
+.subT{font-size:13px; color:var(--gold); margin:10px 0 8px; letter-spacing:1px;}
+#shopRow{display:flex; flex-wrap:wrap; gap:6px;}
+.shopItem{
+  display:flex; align-items:center; gap:6px; padding:5px 10px;
+  border:1px solid var(--line); border-radius:6px; background:var(--panel2); font-size:12px;
+}
+.shopItem .dot{width:12px; height:12px; border-radius:50%; box-shadow:0 0 6px currentColor;}
+.shopItem button{
+  padding:2px 8px; border:1px solid var(--gold); border-radius:4px; background:none; color:var(--gold); font-size:11px;
+}
+.shopItem button:disabled{opacity:.4; cursor:not-allowed;}
+#slots{display:flex; align-items:center; justify-content:center; gap:14px; margin:12px 0;}
+.slot{
+  width:78px; height:78px; border:2px dashed var(--line); border-radius:12px;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+  background:var(--panel2); cursor:pointer; transition:border-color .2s;
+}
+.slot:hover{border-color:var(--gold);}
+.slot .d{width:26px; height:26px; border-radius:50%; box-shadow:0 0 12px currentColor;}
+.slot .nm{font-size:13px; color:var(--ink);}
+.slot .hint{font-size:10px; color:var(--dim);}
+#plus{color:var(--gold); font-size:22px;}
+#btnCompose{
+  display:block; width:100%; padding:10px; margin-bottom:6px;
+  border:1px solid var(--gold); border-radius:8px; background:rgba(232,197,122,.1);
+  color:var(--gold); font-size:15px; font-weight:bold; letter-spacing:2px;
+}
+#btnCompose:disabled{opacity:.35; cursor:not-allowed;}
+#composeHint{text-align:center; font-size:11px; color:var(--dim); margin-bottom:8px;}
+#eleGrid{display:grid; grid-template-columns:repeat(auto-fill,minmax(64px,1fr)); gap:8px;}
+.eleBtn{
+  display:flex; flex-direction:column; align-items:center; gap:5px; padding:9px 2px;
+  border:1px solid var(--line); border-radius:8px; background:var(--panel2);
+}
+.eleBtn:hover{border-color:var(--gold);}
+.eleBtn .d{width:22px; height:22px; border-radius:50%; box-shadow:0 0 10px currentColor;}
+.eleBtn .nm{font-size:12px;}
+.eleBtn .sm{font-size:9px; color:var(--dim);}
+
+/* ===== 图鉴 ===== */
+#codexCount{font-size:12px; color:var(--dim); margin-bottom:10px;}
+.cgTitle{font-size:13px; color:var(--gold); margin:12px 0 8px;}
+.cgTitle:first-of-type{margin-top:0;}
+#codexGrid,#codexGridG,#codexGridT{display:grid; grid-template-columns:repeat(auto-fill,minmax(70px,1fr)); gap:8px;}
+.cxItem{
+  padding:8px 4px; text-align:center; border:1px solid var(--line); border-radius:8px;
+  background:var(--panel2); cursor:pointer; font-size:11px;
+}
+.cxItem .d{width:18px; height:18px; border-radius:50%; margin:0 auto 5px; box-shadow:0 0 8px currentColor;}
+.cxItem.unknown .d{background:#333; box-shadow:none;}
+.cxItem.unknown{color:#555;}
+.cxItem .kd{font-size:9px; color:var(--dim); margin-top:3px;}
+.cxItem.g{border-color:rgba(255,215,0,.4);}
+.cxItem.t{border-color:rgba(122,214,255,.4);}
+
+/* ===== 弟子 ===== */
+#recruitRow{display:flex; gap:8px; align-items:center; margin-bottom:12px; flex-wrap:wrap;}
+#btnRecruit{padding:7px 16px; border:1px solid var(--green); border-radius:6px; background:rgba(127,212,138,.1); color:var(--green); font-size:13px;}
+#btnRecruit:disabled{opacity:.4; cursor:not-allowed;}
+#discCap{font-size:12px; color:var(--dim);}
+.discCard{
+  display:flex; align-items:center; gap:10px; padding:10px; margin-bottom:8px;
+  border:1px solid var(--line); border-radius:8px; background:var(--panel2);
+}
+.discAv{
+  width:36px; height:36px; border-radius:50%; flex-shrink:0;
+  display:flex; align-items:center; justify-content:center; font-size:16px;
+  background:linear-gradient(135deg,#3a4a6a,#2a3450); border:1px solid var(--line);
+}
+.discInfo{flex:1; min-width:0;}
+.discInfo .nm{font-size:14px; color:var(--gold2);}
+.discInfo .tc{font-size:11px; color:var(--dim); margin-top:2px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;}
+.discPow{font-size:12px; color:var(--blue); white-space:nowrap;}
+.btnEq{padding:4px 10px; border:1px solid var(--line); border-radius:5px; background:none; color:var(--ink); font-size:11px;}
+.btnEq:hover{border-color:var(--gold); color:var(--gold);}
+#powTotal{font-size:13px; color:var(--blue); margin-bottom:10px;}
+#treasureList{display:flex; flex-wrap:wrap; gap:6px;}
+.treasTag{padding:4px 10px; border:1px solid rgba(122,214,255,.4); border-radius:5px; font-size:11px; color:var(--blue); background:rgba(122,214,255,.06);}
+
+/* ===== 秘境 ===== */
+.dunCard{border:1px solid var(--line); border-radius:8px; background:var(--panel2); padding:12px; margin-bottom:10px;}
+.dunCard .row1{display:flex; justify-content:space-between; align-items:center;}
+.dunCard .nm{font-size:15px; color:var(--gold2); font-weight:bold;}
+.dunCard .pw{font-size:12px; color:var(--dim);}
+.dunCard .pw.ok{color:var(--green);}
+.dunCard .rw{font-size:11px; color:var(--dim); margin:6px 0;}
+.dunCard .rw b{color:var(--gold2); font-weight:normal;}
+.btnGo{
+  width:100%; padding:7px; margin-top:6px; border:1px solid var(--red); border-radius:6px;
+  background:rgba(255,122,107,.08); color:var(--red); font-size:13px;
+}
+.btnGo:disabled{opacity:.35; cursor:not-allowed;}
+.btnGo.ready{animation:pulse2 1.2s infinite;}
+@keyframes pulse2{0%,100%{filter:brightness(1);}50%{filter:brightness(1.4);}}
+#battleLog{
+  margin-top:10px; padding:10px; border:1px solid var(--line); border-radius:8px;
+  background:#0a0c10; font-size:12px; line-height:1.9; min-height:60px; display:none;
+}
+#battleLog .win{color:var(--green);} #battleLog .lose{color:var(--red);} #battleLog .info{color:var(--dim);}
+
+/* ===== 模态 & Toast ===== */
+#modal{
+  position:fixed; inset:0; background:rgba(5,6,10,.75); display:none;
+  align-items:center; justify-content:center; z-index:100;
+}
+#modal.on{display:flex;}
+#modalCard{
+  width:min(420px,90vw); background:var(--panel2); border:1px solid var(--gold);
+  border-radius:12px; padding:26px; text-align:center;
+  animation:mIn .3s ease; box-shadow:0 0 40px rgba(232,197,122,.25);
+}
+@keyframes mIn{from{transform:scale(.85); opacity:0;}to{transform:scale(1); opacity:1;}}
+#modalCard .big{width:44px; height:44px; border-radius:50%; margin:0 auto 12px; box-shadow:0 0 20px currentColor;}
+#modalCard h3{color:var(--gold); font-size:19px; margin-bottom:8px; letter-spacing:2px;}
+#modalCard .ds{font-size:13px; color:var(--ink); line-height:1.7; margin-bottom:6px;}
+#modalCard .msg{font-size:12px; color:var(--dim); font-style:italic; margin-bottom:14px;}
+#modalCard button{padding:8px 30px; border:1px solid var(--gold); border-radius:6px; background:none; color:var(--gold); font-size:14px;}
+#eqModal{position:fixed; inset:0; background:rgba(5,6,10,.75); display:none; align-items:center; justify-content:center; z-index:100;}
+#eqModal.on{display:flex;}
+#eqList{width:min(360px,90vw); max-height:60vh; overflow-y:auto; background:var(--panel2); border:1px solid var(--line); border-radius:12px; padding:16px;}
+#eqList h3{color:var(--gold); font-size:15px; margin-bottom:10px; text-align:center;}
+.eqOpt{display:flex; justify-content:space-between; align-items:center; padding:8px 10px; border:1px solid var(--line); border-radius:6px; margin-bottom:6px; cursor:pointer; font-size:13px;}
+.eqOpt:hover{border-color:var(--gold);}
+.eqOpt .p{color:var(--blue); font-size:12px;}
+.eqOpt.none{color:var(--dim); justify-content:center;}
+#toasts{position:fixed; top:66px; right:16px; z-index:200; display:flex; flex-direction:column; gap:8px; pointer-events:none;}
+.toast{
+  padding:9px 16px; background:rgba(22,26,34,.95); border:1px solid var(--gold); border-radius:8px;
+  font-size:12px; color:var(--gold2); animation:tIn .25s ease; max-width:300px;
+  box-shadow:0 4px 16px rgba(0,0,0,.5);
+}
+.toast.gray{border-color:var(--line); color:var(--dim);}
+@keyframes tIn{from{transform:translateX(30px); opacity:0;}to{transform:translateX(0); opacity:1;}}
+
+@media (max-width:900px){
+  #layout{flex-direction:column;}
+  #sceneWrap{flex:none; height:38vh; border-right:none; border-bottom:1px solid var(--line);}
+  #panel{max-width:none; min-width:0;}
+}
+</style>
+</head>
+<body>
+
+<header id="hdr">
+  <div id="sectName">格物宗</div>
+  <div class="realmBadge" id="realmBadge">炼气期</div>
+  <div id="expWrap">
+    <div class="lbl"><span>修为</span><span id="expTxt">0 / 100</span></div>
+    <div id="expBar"><div id="expFill"></div></div>
+  </div>
+  <div class="res">灵气 <b id="qiTxt">0</b><span style="color:var(--dim);font-size:11px" id="qiRate"></span></div>
+  <div class="res">灵石 <b id="stoneTxt">0</b></div>
+  <button id="btnBreak">突破境界</button>
+</header>
+
+<div id="layout">
+  <div id="sceneWrap">
+    <canvas id="cv"></canvas>
+    <div id="sceneTip">弟子们正在山门修行 · 点击合成出惊喜，看他们在场景里参悟</div>
+  </div>
+
+  <div id="panel">
+    <nav id="tabs">
+      <button data-tab="compose" class="on">合成台</button>
+      <button data-tab="codex">图鉴</button>
+      <button data-tab="disc">弟子</button>
+      <button data-tab="dungeon">秘境</button>
+    </nav>
+
+    <!-- 合成台 -->
+    <div class="tabBody on" id="tab-compose">
+      <div class="subT">◆ 万象阁 · 解锁新元素</div>
+      <div id="shopRow"></div>
+      <div class="subT" style="margin-top:14px">◆ 化合之炉</div>
+      <div id="slots">
+        <div class="slot" id="slotA"><div class="d" id="slotAd" style="display:none"></div><div class="nm" id="slotAn">— 空 —</div><div class="hint" id="slotAh">点击元素放入</div></div>
+        <div id="plus">＋</div>
+        <div class="slot" id="slotB"><div class="d" id="slotBd" style="display:none"></div><div class="nm" id="slotBn">— 空 —</div><div class="hint" id="slotBh">再点一个元素</div></div>
+      </div>
+      <button id="btnCompose">化 合</button>
+      <div id="composeHint"></div>
+      <div class="subT">◆ 可用元素</div>
+      <div id="eleGrid"></div>
+    </div>
+
+    <!-- 图鉴 -->
+    <div class="tabBody" id="tab-codex">
+      <div id="codexCount"></div>
+      <div class="cgTitle">灵物</div>
+      <div id="codexGrid"></div>
+      <div class="cgTitle">功法</div>
+      <div id="codexGridG"></div>
+      <div class="cgTitle">宗门宝物</div>
+      <div id="codexGridT"></div>
+    </div>
+
+    <!-- 弟子 -->
+    <div class="tabBody" id="tab-disc">
+      <div id="recruitRow">
+        <button id="btnRecruit">招募弟子</button>
+        <span id="discCap"></span>
+      </div>
+      <div id="powTotal"></div>
+      <div id="discList"></div>
+      <div class="subT" style="margin-top:14px">◆ 宗门宝物（自动生效）</div>
+      <div id="treasureList"></div>
+    </div>
+
+    <!-- 秘境 -->
+    <div class="tabBody" id="tab-dungeon">
+      <div class="subT">◆ 历练秘境（战力达标方可探索）</div>
+      <div id="dunList"></div>
+      <div id="battleLog"></div>
+    </div>
+  </div>
+</div>
+
+<div id="modal"><div id="modalCard">
+  <div class="big" id="mDot"></div>
+  <h3 id="mTitle"></h3>
+  <div class="ds" id="mDesc"></div>
+  <div class="msg" id="mMsg"></div>
+  <button onclick="closeModal()">收下</button>
+</div></div>
+
+<div id="eqModal"><div id="eqList">
+  <h3 id="eqTitle">选择功法</h3>
+  <div id="eqOpts"></div>
+</div></div>
+
+<div id="toasts"></div>
+
+<script>
+"use strict";
+/* =====================================================
+   元素仙途 · 格物宗 —— 科学修仙放置游戏
+   核心循环：弟子产出灵气 → 化合元素 → 功法/宝物 → 探秘境 → 突破
+   ===================================================== */
+
+/* ---------- 基础元素（可直接使用的材料） ---------- */
+const EL = {
+  wind:    {n:"风", c:"#7fd4ff", d:"灵质·风，无形而动，御之而行千里。"},
+  fire:    {n:"火", c:"#ff7a45", d:"灵质·火，焚物之息，万焰之源。"},
+  thunder: {n:"雷", c:"#b48cff", d:"灵质·雷，天威之鸣，裂空而落。"},
+  electric:{n:"电", c:"#ffe14d", d:"灵质·电，奔游之灵，倏忽无形。"},
+  light:   {n:"光", c:"#fff3b0", d:"灵质·光，破暗之辉，照彻九幽。"},
+  dark:    {n:"暗", c:"#8a7fd4", d:"灵质·暗，蚀光之影，藏于万象背面。"},
+  H:{n:"氢", c:"#9be3ff", d:"至轻之元，序数一，可燃可浮。"},
+  O:{n:"氧", c:"#ff9bb0", d:"助燃之元，序数八，万物呼吸皆赖之。"},
+  C:{n:"碳", c:"#a8a8a8", d:"万构之元，序数六，众生骨架皆由它织就。"},
+  N:{n:"氮", c:"#b0ffb0", d:"惰定之元，序数七，占大气十之有七。"},
+  Na:{n:"钠", c:"#ffd27f", d:"性烈之元，序数十一，遇水则爆。"},
+  S:{n:"硫", c:"#ffe680", d:"火山之元，序数十六，其气奇臭。"},
+  Cl:{n:"氯", c:"#c2ff8a", d:"蚀绿之元，序数十七，性剧毒。"},
+  Fe:{n:"铁", c:"#c9b8ff", d:"厚重之元，序数二十六，炼器之基。"},
+  Si:{n:"硅", c:"#cfe8ff", d:"晶构之元，序数十四，可蓄灵识。"},
+  Li:{n:"锂", c:"#ffb3c1", d:"轻灵之元，序数三，最轻的金属。"},
+  Au:{n:"金", c:"#ffd700", d:"不朽之元，序数七十九，历万劫而不腐。"},
+  U:{n:"铀", c:"#7fff7f", d:"危极之元，序数九十二，蕴毁天灭地之力。"},
+};
+const START_UNLOCKED = ["wind","fire","thunder","electric","light","dark","H","O","C","N"];
+const SHOP = [
+  {k:"Na", price:50,  realm:1},
+  {k:"S",  price:80,  realm:1},
+  {k:"Cl", price:80,  realm:1},
+  {k:"Fe", price:200, realm:2},
+  {k:"Si", price:200, realm:2},
+  {k:"Li", price:500, realm:3},
+  {k:"Au", price:800, realm:3},
+  {k:"U",  price:1500,realm:4},
+];
+
+/* ---------- 化合产物 ----------
+   k: m=灵物  g=功法  t=宝物
+   p: 功法战力   t 为稀有度(1~5) */
+const OUT = {
+  // 灵质 × 灵质
+  fenfeng:{n:"焚风",k:"m",c:"#ff9a5a",t:1,d:"火借风势，愈燃愈烈，所过之处寸草成灰。"},
+  denglizi:{n:"等离子",k:"m",c:"#ff4da6",t:2,d:"物质第四态，炽烈狂暴，为凡火所不能及。"},
+  yangyan:{n:"阳炎",k:"m",c:"#ffb300",t:1,d:"光焰同源，大日之精。"},
+  tianleihuo:{n:"天雷火",k:"m",c:"#ff6b9d",t:2,d:"雷中取火，渡劫者最惧之物。"},
+  yehuo:{n:"业火",k:"m",c:"#a83fff",t:2,d:"暗中之火，焚因果而不焚尘。"},
+  fengchi:{n:"风驰",k:"m",c:"#7fe3ff",t:1,d:"风驰电掣，御之者瞬息百里。"},
+  liuguang:{n:"流光",k:"m",c:"#c7f0ff",t:1,d:"风裹流光，形同极遁。"},
+  fengleiyin:{n:"风雷引",k:"m",c:"#9a8cff",t:1,d:"风助雷威，引天雷落掌心。"},
+  youfeng:{n:"幽风",k:"m",c:"#6a5acd",t:1,d:"暗夜阴风，闻之者心神不宁。"},
+  dianguang:{n:"电光",k:"m",c:"#ffff66",t:1,d:"电光石火，快过念头的速度。"},
+  zixiao:{n:"紫霄神雷",k:"m",c:"#c77dff",t:3,d:"雷与电合，九霄之上第一神雷。"},
+  yinsha:{n:"阴煞",k:"m",c:"#4a3f8f",t:2,d:"暗电交织的煞气，蚀人心脉。"},
+  shenguang:{n:"神光",k:"m",c:"#fffac8",t:2,d:"雷光淬炼的圣洁之光，妖邪退散。"},
+  hundun:{n:"混沌",k:"m",c:"#b0a8d8",t:4,d:"光暗相湮，归于未分之态，开天前之象。"},
+  molei:{n:"魔雷",k:"m",c:"#7a3fb0",t:2,d:"暗雷无光，落处草木俱枯。"},
+  // 元素 × 元素
+  water:{n:"水",k:"m",c:"#5ab8ff",t:1,d:"二氢一氧，生命之源，上善之体。"},
+  qingqi:{n:"轻气",k:"m",c:"#bfeaff",t:1,d:"双氢成气，最轻之物，可托人飞升。"},
+  linyang:{n:"凛氧",k:"m",c:"#ff7f9e",t:1,d:"三氧成气，有奇腥，性烈助燃。"},
+  yanzhang:{n:"烟瘴",k:"m",c:"#8f8f8f",t:1,d:"碳氧之合，无色无味，暗藏杀机。"},
+  zhaoqi:{n:"地沼气",k:"m",c:"#7fbf7f",t:1,d:"沼泽腐气，一燃即爆，宜慎。"},
+  xiaoqi:{n:"灵硝气",k:"m",c:"#bf9fff",t:1,d:"氮氧之合，遇氧则变，天雷初解之秘。"},
+  anqi:{n:"氨灵气",k:"m",c:"#9fffdf",t:1,d:"刺目之气，遇水化沃，滋养万灵。"},
+  mingqing:{n:"冥氰",k:"m",c:"#5f5f9f",t:2,d:"碳氮之契，至毒之合，闻之立仆。"},
+  ningjing:{n:"凝晶碳",k:"m",c:"#e8e8e8",t:2,d:"碳碳相结，坚逾金刚，光华内蕴。"},
+  dingqi:{n:"定气",k:"m",c:"#a0e8c0",t:1,d:"双氮惰定，万物得其护，丹炉防氧化之要。"},
+  // 灵质 × 元素
+  baoming:{n:"爆鸣气",k:"m",c:"#8fe0ff",t:2,d:"氢遇火则爆，声如钟鸣，其力惊人。"},
+  lieyan:{n:"烈焰",k:"m",c:"#ff5500",t:2,d:"纯氧助燃，凡火脱胎换骨。"},
+  jin:{n:"烬",k:"m",c:"#6a5a4a",t:1,d:"碳燃之遗，灰中犹有余温。"},
+  cuoxi:{n:"淬息",k:"m",c:"#80bfa0",t:1,d:"氮性定火，覆盖其上，烈焰自熄。"},
+  xuanhuangyan:{n:"玄黄焰",k:"m",c:"#ffcf4d",t:2,d:"钠燃之焰，玄黄在天，观焰识元之证。"},
+  liuhuo:{n:"硫火",k:"m",c:"#4db8ff",t:1,d:"硫燃幽蓝，地狱之色。"},
+  lvyan:{n:"绿焰",k:"m",c:"#66ff66",t:2,d:"氯燃青焰，其色摄魂。"},
+  duanhuo:{n:"锻火",k:"m",c:"#ffa64d",t:2,d:"锻铁之火，千锤百炼始成器。"},
+  liuli:{n:"琉璃",k:"m",c:"#bfe8ff",t:2,d:"硅经火炼，通透无瑕，可纳万象之影。"},
+  chiyan:{n:"赤焰",k:"m",c:"#ff6b6b",t:1,d:"锂燃猩红，最轻金属亦有最烈之焰。"},
+  rongjin:{n:"熔金",k:"m",c:"#ffcc00",t:2,d:"金入炉而成流，柔可塑而性不改。"},
+  zhuoxing:{n:"灼星",k:"m",c:"#ff884d",t:3,d:"铀经火灼，辐射灼灼，宜远观。"},
+  pilingfeng:{n:"飘灵风",k:"m",c:"#d0f0ff",t:1,d:"风托轻气，浮空之诀的雏形。"},
+  qingfeng:{n:"清风",k:"m",c:"#afe8d8",t:1,d:"风携新氧，入肺如洗，提神醒脑。"},
+  chenfeng:{n:"尘风",k:"m",c:"#b8a888",t:1,d:"风卷碳尘，扑面而来，呛人。"},
+  taixufeng:{n:"太虚风",k:"m",c:"#c0ffd8",t:1,d:"风行惰氮之中，波澜不惊，如行太虚。"},
+  zhangfeng:{n:"瘴风",k:"m",c:"#bfa85f",t:2,d:"风过硫地，携其恶气，熏人欲呕。"},
+  liebienshenlei:{n:"裂变神雷",k:"m",c:"#8fff8f",t:5,d:"雷激铀核，链式之变一发难收，勿于宗门试验。"},
+  cilei:{n:"磁雷",k:"m",c:"#8fc9ff",t:2,d:"雷绕铁核，南北既定，可引万雷归一。"},
+  lingshu:{n:"灵枢",k:"m",c:"#9fe8ff",t:3,d:"电入硅晶，亿万灵识开关俱开，造化之枢。"},
+  daojinxian:{n:"导灵金线",k:"m",c:"#ffe066",t:2,d:"金性导灵，以之为线，灵气畅行无阻。"},
+  linjiezhiguang:{n:"临界之光",k:"m",c:"#c8ffc8",t:4,d:"光过铀堆，蓝芒诡丽，临界将至，快跑。"},
+  youhe:{n:"幽核",k:"m",c:"#3a2f5f",t:4,d:"暗蚀铀核，成无形之核，窥不见的危险。"},
+  xuantie:{n:"玄铁",k:"m",c:"#5a5a7f",t:2,d:"暗淬之铁，重逾千钧，炼器上材。"},
+  shaliu:{n:"煞硫",k:"m",c:"#d4c24a",t:2,d:"暗染之硫，臭中带煞。"},
+  yinlv:{n:"阴氯",k:"m",c:"#8fbf5f",t:2,d:"暗养之氯，其毒更甚。"},
+  youqing:{n:"幽氢",k:"m",c:"#7fa8cf",t:1,d:"暗中之氢，轻而无声，逃逸无踪。"},
+  // 二级化合
+  zhengqi:{n:"蒸汽",k:"m",c:"#d8e8f0",t:1,d:"水火既济，雾腾九天，可推万机。"},
+  shuangfeng:{n:"霜风",k:"m",c:"#a8dfff",t:2,d:"风掠水面，凝而成霜，触之彻骨。"},
+  hongguang:{n:"虹光",k:"m",c:"#ff8fd0",t:1,d:"光过水汽，七彩乃现，天桥之象。"},
+  mingshui:{n:"冥水",k:"m",c:"#3f5a8f",t:2,d:"暗浸之水，寒彻神魂，幽冥之海其色如此。"},
+  leiyin:{n:"雷引",k:"m",c:"#bfa8ff",t:2,d:"水导雷性，引天雷入地，护宗之基。"},
+  linglu:{n:"灵露",k:"m",c:"#8fd0e8",t:1,d:"坠息溶于水，微酸沁爽，凡间称之为汽水。"},
+  kranbing:{n:"可燃冰",k:"m",c:"#9fd8e8",t:3,d:"地沼气封于冰晶，冰可燃，奇物也。"},
+  wolinye:{n:"沃灵液",k:"m",c:"#8fd88f",t:1,d:"氨灵入水，滋养万灵，草木饮之疯长。"},
+  xiaosuan:{n:"硝灵酸",k:"m",c:"#d8bf5f",t:2,d:"灵硝入水成酸，蚀金腐石，烈性之物。"},
+  duzhang:{n:"毒瘴",k:"m",c:"#c96a2f",t:2,d:"灵硝再遇氧，红棕毒瘴，遮天蔽日。"},
+  huoxi:{n:"坠息",k:"m",c:"#9f9f8f",t:1,d:"烟瘴再纳一氧，重于空气，聚于低洼，吸之则毙。"},
+  huiqi:{n:"秽气",k:"m",c:"#cfcf6a",t:1,d:"硫氢之合，臭如腐蛋，过之掩鼻。"},
+  lanyan:{n:"蓝焰",k:"m",c:"#4d8fff",t:1,d:"秽气燃烧，幽蓝一片，臭而愈燃。"},
+  suanwu:{n:"酸雾",k:"m",c:"#b8d84d",t:2,d:"硫火遇氧成雾，落雨皆酸，蚀物无声。"},
+  duryu:{n:"毒雨",k:"m",c:"#8fbf4d",t:2,d:"酸雾入云，落雨蚀金，凡间称酸雨。"},
+  xiuling:{n:"锈灵",k:"m",c:"#c96a3f",t:1,d:"铁氧之合，岁月之痕，返本还源之始。"},
+  yuntie:{n:"陨铁",k:"m",c:"#b8a8d8",t:3,d:"铁硫天成，星陨之精，铸剑则斩妖。"},
+  jiguanng:{n:"极光",k:"m",c:"#7fffd4",t:3,d:"电离辉光映于水汽夜幕，天幕垂帘，美不胜收。"},
+  xiaguang:{n:"霞光",k:"m",c:"#ffc8d8",t:2,d:"光透蒸汽，云蒸霞蔚，晨昏之最美一刻。"},
+  fengbao:{n:"风暴",k:"m",c:"#8fb8d8",t:2,d:"风卷蒸汽，成云成暴，天地之力尽入掌中。"},
+  youwu:{n:"幽雾",k:"m",c:"#6a7a9f",t:2,d:"暗染蒸汽，浓雾无声，入者迷失方向。"},
+  haoli:{n:"皓锂",k:"m",c:"#e8f0ff",t:2,d:"锂氧之合，洁白如雪，最轻的氧化物。"},
+  baolingfei:{n:"爆灵肥",k:"m",c:"#d8ff5f",t:3,d:"氨灵气与硝灵酸相合，肥效惊人，性极不稳，切莫近火。"},
+  henghe:{n:"裂变核",k:"m",c:"#aaffaa",t:5,d:"铀核对撞，质量临界，嗡鸣不止，一触即发。"},
+  // 特殊
+  xiaojinshui:{n:"消金水",k:"m",c:"#d8c85f",t:3,d:"王水溶金，连不朽也被消解，化学之威可怖如斯。"},
+  // 宝物 t
+  julingxin:{n:"聚灵芯",k:"t",c:"#ffdf6b",t:3,d:"锂与电合，蓄灵储能，灵气恢复+50%。"},
+  lingjingshi:{n:"灵晶石",k:"t",c:"#a8e0ff",t:3,d:"硅氧结晶，可储灵气，灵气上限+1000。"},
+  lingyan:{n:"灵盐",k:"t",c:"#ffffff",t:2,d:"钠氯相合，百味之首，弟子修炼效率+20%（修为获取+20%）。"},
+  jinggang:{n:"精钢",k:"t",c:"#a8b8d8",t:3,d:"铁碳相融，百炼成钢，全宗战力+30%。"},
+  juguangban:{n:"聚光板",k:"t",c:"#5fb8e8",t:3,d:"光落硅上而生灵，灵气恢复+25%。"},
+  xuanhuangdeng:{n:"玄黄灯",k:"t",c:"#ffd98f",t:2,d:"电激发钠光，长明不灭，灵气恢复+20%。"},
+  // 功法 g
+  g_baozheng:{n:"爆裂水遁术",k:"g",c:"#5ab8ff",p:20,d:"钠水相激，爆裂成遁，轰然之间已远遁十丈。"},
+  g_yunwu:{n:"云雾隐身诀",k:"g",c:"#c8d8e0",p:25,d:"蒸汽凝霜，化雾隐身，妖兽眼前凭空消失。"},
+  g_fentian:{n:"焚天爆炎诀",k:"g",c:"#ff7a2f",p:40,d:"爆鸣气借焚风之势，一击焚天。"},
+  g_youming:{n:"幽冥雷诀",k:"g",c:"#a05fd0",p:60,d:"紫霄神雷噬魔雷之暗，雷行幽冥，邪祟皆惧。"},
+  g_dari:{n:"大日纯阳功",k:"g",c:"#ffb84d",p:55,d:"阳炎与神光同修，至刚至阳，妖魔不侵。"},
+  g_guixing:{n:"幽冥鬼行功",k:"g",c:"#7a6ac0",p:45,d:"幽风载阴煞，夜行千里无声息。"},
+  g_lianyu:{n:"水火炼狱诀",k:"g",c:"#ff5f8f",p:70,d:"冥水裹业火，冰火两重，敌堕炼狱。"},
+  g_xuanbing:{n:"玄冰爆诀",k:"g",c:"#8fcfff",p:50,d:"霜风引爆鸣，寒爆相生，碎敌于冰晶之中。"},
+  g_qicai:{n:"七彩霞遁法",k:"g",c:"#ffb8e8",p:35,d:"极光虹光合道，遁光七彩，快若流霞。"},
+  g_qingmu:{n:"青木长生功",k:"g",c:"#7fd48a",p:30,d:"沃灵液养凝晶，生机不灭，愈战愈勇。"},
+  g_jingang:{n:"金刚不坏体",k:"g",c:"#ffd700",p:90,d:"以光淬不朽之金，肉身成圣，万法不侵。"},
+  g_wanlei:{n:"万雷归一引",k:"g",c:"#9fb8ff",p:75,d:"雷引磁雷相合，万雷归一，一引破万法。"},
+  g_baoling:{n:"爆灵诀",k:"g",c:"#d8ff5f",p:65,d:"爆灵肥入炉成诀，一爆十里，先跑再炸。"},
+  g_kaitianlei:{n:"紫霄开天雷诀",k:"g",c:"#d09fff",p:150,d:"混沌初开，紫霄神雷承天威，一雷开天门。"},
+  g_yanmie:{n:"核爆·湮灭莲",k:"g",c:"#aaffaa",p:300,d:"裂变核承天雷，绽放湮灭之莲，一朵花开，万物寂灭。"},
+  g_kaitian:{n:"开天诀",k:"g",c:"#ffe08f",p:500,d:"混沌与裂变核合道，开天辟地，是为合道。"},
+};
+
+/* ---------- 配方表（key = 两材料名排序后 _ 连接） ---------- */
+const R = {};
+function rec(a, b, out, msg){
+  const key = [a,b].sort().join("_");
+  R[key] = {out, msg: msg || ""};
+}
+// 灵质 × 灵质
+rec("fire","wind","fenfeng"); rec("electric","fire","denglizi");
+rec("fire","light","yangyan"); rec("fire","thunder","tianleihuo");
+rec("dark","fire","yehuo"); rec("electric","wind","fengchi");
+rec("light","wind","liuguang"); rec("thunder","wind","fengleiyin");
+rec("dark","wind","youfeng"); rec("electric","light","dianguang");
+rec("electric","thunder","zixiao"); rec("dark","electric","yinsha");
+rec("light","thunder","shenguang"); rec("dark","light","hundun","光与暗相触，湮灭归于混沌——开天前之象！");
+rec("dark","thunder","molei");
+// 元素 × 元素
+rec("H","O","water","二氢化氧，滴水成渊——生命之源初成！"); rec("H","H","qingqi");
+rec("O","O","linyang"); rec("C","O","yanzhang");
+rec("C","H","zhaoqi"); rec("N","O","xiaoqi");
+rec("H","N","anqi"); rec("C","N","mingqing");
+rec("C","C","ningjing","碳碳成键，坚逾金刚！"); rec("N","N","dingqi");
+// 灵质 × 元素
+rec("fire","H","baoming"); rec("qingqi","fire","baoming","轻气遇火，轰然爆鸣！");
+rec("fire","O","lieyan"); rec("fire","C","jin");
+rec("fire","N","cuoxi","氮气覆焰，火势自熄——原来惰性也是道。");
+rec("fire","Na","xuanhuangyan","焰色玄黄！观焰识元，格物之道。");
+rec("fire","S","liuhuo"); rec("fire","Cl","lvyan");
+rec("fire","Fe","duanhuo"); rec("fire","Si","liuli","硅经火炼成琉璃——玻璃竟也是修仙产物。");
+rec("fire","Li","chiyan"); rec("fire","Au","rongjin");
+rec("fire","U","zhuoxing");
+rec("wind","H","pilingfeng"); rec("wind","O","qingfeng");
+rec("wind","C","chenfeng"); rec("wind","N","taixufeng");
+rec("wind","S","zhangfeng");
+rec("thunder","U","liebienshenlei","雷入铀核，链式之变——快离开此地！");
+rec("thunder","Fe","cilei","雷绕铁核，磁性初显，万雷可引。");
+rec("electric","Si","lingshu","电入硅晶，亿万开关齐鸣——灵识之枢初成！");
+rec("electric","Li","julingxin","锂蓄电灵，聚灵成芯，灵气自涌！");
+rec("electric","Na","xuanhuangdeng"); rec("electric","Au","daojinxian");
+rec("light","Si","juguangban","光落硅上化为灵，聚光生灵！");
+rec("light","Au","g_jingang","以光淬金，肉身不朽——金刚不坏体成！");
+rec("light","U","linjiezhiguang","蓝芒诡丽……临界将至，速退！");
+rec("dark","U","youhe"); rec("dark","Fe","xuantie");
+rec("dark","S","shaliu"); rec("dark","Cl","yinlv");
+rec("dark","H","youqing");
+// 水系
+rec("water","fire","zhengqi"); rec("water","wind","shuangfeng");
+rec("water","light","hongguang"); rec("water","dark","mingshui");
+rec("water","thunder","leiyin");
+rec("water","Na","g_baozheng","轰！！钠遇水炸了——弟子们从爆炸里悟出了水遁之法！");
+rec("electric","water",["qingqi","linyang"],"水被电解！还原为轻气与凛氧——分解亦是合成之道。");
+rec("denglizi","water","jiguanng","电离辉光映于水汽，天幕垂帘，极光乍现！");
+rec("water","yanzhang",null,"烟瘴难溶于水，悄然散去……"); // 彩蛋：无反应但给提示
+rec("water","huoxi","linglu","坠息溶于水，微酸沁爽——凡间管这个叫汽水。");
+rec("water","zhaoqi","kranbing","地沼气封入冰晶，冰竟可燃——可燃冰成！");
+rec("water","anqi","wolinye"); rec("water","xiaoqi","xiaosuan");
+// 蒸汽系
+rec("zhengqi","light","xiaguang"); rec("zhengqi","wind","fengbao");
+rec("zhengqi","dark","youwu");
+rec("shuangfeng","light","jiguanng","冰晶折射天光，极光垂帘！");
+// 高阶功法
+rec("baoming","fenfeng","g_fentian"); rec("zhengqi","shuangfeng","g_yunwu");
+rec("zixiao","molei","g_youming"); rec("yangyan","shenguang","g_dari");
+rec("youfeng","yinsha","g_guixing"); rec("mingshui","yehuo","g_lianyu");
+rec("shuangfeng","baoming","g_xuanbing"); rec("jiguanng","hongguang","g_qicai");
+rec("wolinye","ningjing","g_qingmu","沃灵液润凝晶碳，枯木逢春——生机亦是道！");
+rec("leiyin","cilei","g_wanlei"); rec("baolingfei","fire","g_baoling");
+rec("hundun","zixiao","g_kaitianlei","混沌承雷，紫霄开天——天门自开！");
+// 酸碱炸药线
+rec("O","xiaoqi","duzhang"); rec("O","yanzhang","huoxi");
+rec("H","S","huiqi"); rec("huiqi","fire","lanyan");
+rec("liuhuo","O","suanwu"); rec("suanwu","water","duryu");
+rec("xiaosuan","yinlv","wangshui1","硝灵酸融阴氯，王水成——连黄金也惧三分。");
+rec("xiaosuan","anqi","baolingfei","灵肥微微震颤，极不稳定……小心火烛。");
+OUT.wangshui1 = {n:"王水",k:"m",c:"#d8c85f",t:3,d:"硝灵酸与阴氯相融，可蚀万金，烈性无匹。"};
+rec("wangshui1","Au","xiaojinshui","咕嘟咕嘟……连不朽之金也溶化了。格物之道，深不可测。");
+// 矿物宝物线
+rec("Na","Cl","lingyan","钠氯相合，化成灵盐——百味之首，居然是最简单的化合。");
+rec("Fe","O","xiuling"); rec("Fe","S","yuntie");
+rec("Fe","C","jinggang","铁碳百炼，锈铁成钢——格物宗工坊开业了！");
+rec("Si","O","lingjingshi","硅氧结晶，温润储灵——灵晶石成！");
+rec("Li","O","haoli");
+// 核心终极
+rec("U","U","henghe","铀铀相触，质量临界！裂变核嗡鸣不止——离它远点。");
+rec("henghe","thunder","g_yanmie","天雷落，湮灭莲开……一朵花开，万物寂灭。");
+rec("henghe","hundun","g_kaitian","混沌吞裂变，合道之刻——开天辟地！");
+
+/* ---------- 境界 ---------- */
+const REALMS = [
+  {n:"炼气期", exp:0,     disc:3,  cap:1000,  note:"初窥格物之道"},
+  {n:"筑基期", exp:100,   disc:5,  cap:1500,  note:"解锁【自动参悟】：弟子们开始自行化合万灵"},
+  {n:"金丹期", exp:400,   disc:7,  cap:2500,  note:"丹成如晶，可炼灵枢、灵晶之属"},
+  {n:"元婴期", exp:1500,  disc:10, cap:4000,  note:"元婴初成，可驾驭锂、金等奇元"},
+  {n:"化神期", exp:5000,  disc:12, cap:6000,  note:"神游太虚，然铀元之威，慎之又慎"},
+  {n:"合道期", exp:15000, disc:15, cap:10000, note:"与道合真，万法归一"},
+];
+
+/* ---------- 秘境 ---------- */
+const DUNGEONS = [
+  {n:"黑风寨", pow:10,   stone:25,   exp:15},
+  {n:"落霞谷", pow:50,   stone:70,   exp:45},
+  {n:"万毒窟", pow:150,  stone:180,  exp:130},
+  {n:"幽冥海", pow:500,  stone:450,  exp:420},
+  {n:"上古雷域", pow:1500, stone:1100, exp:1300},
+  {n:"混沌墟", pow:5000, stone:3200, exp:4200},
+];
+const DAOHAO = ["青玄","丹阳","紫霄","云隐","灵溪","玄真","赤霄","碧游","清微","抱朴","守一","凌虚","若水","归尘","焚舟","听雷","望舒","扶摇"];
+
+/* ---------- 存档 & 状态 ---------- */
+const SAVE_KEY = "yuansu_xiantu_v1";
+let S = null;
+function defaultState(){
+  return {
+    qi: 20, stone: 0, exp: 0, realm: 0,
+    discovered: ["wind","fire","thunder","electric","light","dark","H","O","C","N"],
+    unlocked: START_UNLOCKED.slice(),
+    treasures: [],
+    disc: [
+      {name:"青玄", tech:null, hue: Math.random()*360},
+      {name:"丹阳", tech:null, hue: Math.random()*360},
+    ],
+    bought: [], dunCd: 0, usedNames: []
+  };
+}
+function save(){
+  try{ localStorage.setItem(SAVE_KEY, JSON.stringify(S)); }catch(e){}
+}
+function load(){
+  try{
+    const raw = localStorage.getItem(SAVE_KEY);
+    if(raw){ S = Object.assign(defaultState(), JSON.parse(raw)); return; }
+  }catch(e){}
+  S = defaultState();
+}
+
+/* ---------- 加成计算 ---------- */
+function bonus(){
+  let qiRate = 1, cap = 0, expRate = 1, powRate = 1;
+  for(const t of S.treasures){
+    if(t === "julingxin")     qiRate += 0.5;
+    if(t === "juguangban")    qiRate += 0.25;
+    if(t === "xuanhuangdeng") qiRate += 0.2;
+    if(t === "lingjingshi")   cap += 1000;
+    if(t === "lingyan")       expRate += 0.2;
+    if(t === "jinggang")      powRate += 0.3;
+  }
+  return {qiRate, cap, expRate, powRate};
+}
+function qiCap(){ return REALMS[S.realm].cap + bonus().cap; }
+function qiPerSec(){
+  return (1 + S.disc.length * 0.4) * bonus().qiRate;
+}
+function expPerSec(){
+  return S.disc.length * 0.15 * (1 + S.realm * 0.5) * bonus().expRate;
+}
+function discPow(d){
+  let p = 5;
+  if(d.tech && OUT[d.tech]) p += OUT[d.tech].p;
+  return Math.round(p * bonus().powRate);
+}
+function totalPow(){
+  return S.disc.reduce((s,d) => s + discPow(d), 0);
+}
+
+/* ---------- Toast / Modal ---------- */
+function toast(txt, gray){
+  const el = document.createElement("div");
+  el.className = "toast" + (gray ? " gray" : "");
+  el.textContent = txt;
+  document.getElementById("toasts").appendChild(el);
+  setTimeout(() => { el.style.opacity = "0"; el.style.transition = "opacity .4s"; }, 2600);
+  setTimeout(() => el.remove(), 3100);
+}
+function showModal(dotColor, title, desc, msg){
+  const d = document.getElementById("mDot");
+  d.style.background = dotColor; d.style.color = dotColor; d.style.display = "block";
+  document.getElementById("mTitle").textContent = title;
+  document.getElementById("mDesc").innerHTML = desc;
+  document.getElementById("mMsg").innerHTML = msg || "";
+  document.getElementById("modal").classList.add("on");
+}
+function closeModal(){ document.getElementById("modal").classList.remove("on"); }
+
+/* ---------- 合成核心 ---------- */
+let slotA = null, slotB = null;
+function compose(){
+  if(!slotA || !slotB){ toast("请先放入两种元素", true); return; }
+  const cost = 8;
+  if(S.qi < cost){ toast("灵气不足（化合需 " + cost + " 灵气）", true); return; }
+  S.qi -= cost;
+  const key = [slotA, slotB].sort().join("_");
+  const recipe = R[key];
+  if(!recipe){
+    toast("「" + EL[slotA].n + "」与「" + EL[slotB].n + "」相触，并无反应……", true);
+    renderCompose(); renderHeader(); save();
+    return;
+  }
+  if(recipe.out === null){
+    toast(recipe.msg || "并无反应……", true);
+    renderCompose(); renderHeader(); save();
+    return;
+  }
+  const outs = Array.isArray(recipe.out) ? recipe.out : [recipe.out];
+  let newOne = null;
+  for(const o of outs){
+    if(!S.discovered.includes(o)){
+      S.discovered.push(o);
+      if(!newOne) newOne = o;
+      const info = OUT[o];
+      const gainExp = Math.round(15 * (info.t || 1) * (1 + S.realm) * bonus().expRate);
+      const gainStone = 10 * (info.t || 1);
+      S.exp += gainExp; S.stone += gainStone;
+      if(info.k === "t" && !S.treasures.includes(o)) S.treasures.push(o);
+      sceneFlash(o);
+      if(o === "henghe") sceneMushroom();
+      showModal(info.c, "发现「" + info.n + "」",
+        info.d + (info.k === "g" ? "<br><span style='color:var(--blue)'>功法 · 战力 " + info.p + "，可在弟子面板装备</span>" :
+                 info.k === "t" ? "<br><span style='color:var(--blue)'>宗门宝物 · 自动生效</span>" : ""),
+        recipe.msg + (outs.length > 1 ? "（另得 " + OUT[outs[outs.indexOf(o)+1] || outs[0]].n + "）" : "") +
+        "<br><span style='color:var(--gold)'>修为 +" + gainExp + " · 灵石 +" + gainStone + "</span>");
+    }
+  }
+  if(!newOne){
+    const o0 = OUT[outs[0]];
+    toast("炼出「" + o0.n + "」——已在图鉴中", true);
+  } else {
+    // 双产物时的第二条提示
+    if(outs.length > 1) toast("额外获得「" + OUT[outs[1]].n + "」");
+  }
+  checkBreakReady();
+  renderAll(); save();
+}
+function sceneFlash(outKey){ pendingFlash = OUT[outKey].c; }
+
+/* ---------- 弟子 ---------- */
+function recruit(){
+  const cost = 100 * Math.pow(2, S.disc.length - 2);
+  const cap = REALMS[S.realm].disc;
+  if(S.disc.length >= cap){ toast("弟子数量已达当前境界上限（" + cap + " 人）", true); return; }
+  if(S.stone < cost){ toast("灵石不足（需 " + cost + "）", true); return; }
+  S.stone -= cost;
+  let name;
+  do{ name = DAOHAO[Math.floor(Math.random() * DAOHAO.length)]; }while(S.disc.some(d => d.name === name));
+  S.disc.push({name, tech:null, hue: Math.random()*360});
+  sceneNewDisc();
+  toast("新弟子「" + name + "」入门了！");
+  renderDiscTab(); renderHeader(); save();
+}
+
+/* ---------- 功法装备 ---------- */
+let eqTarget = null;
+function openEquip(name){
+  eqTarget = name;
+  const d = S.disc.find(x => x.name === name);
+  const box = document.getElementById("eqOpts");
+  box.innerHTML = "";
+  const techs = S.discovered.filter(k => OUT[k] && OUT[k].k === "g");
+  const h = document.getElementById("eqTitle");
+  h.textContent = "为「" + name + "」装备功法";
+  if(!techs.length){
+    const el = document.createElement("div");
+    el.className = "eqOpt none"; el.textContent = "藏经阁空空如也——先去合成台参悟功法吧";
+    box.appendChild(el);
+  } else {
+    techs.forEach(t => {
+      const el = document.createElement("div");
+      el.className = "eqOpt";
+      el.innerHTML = "<span style='color:" + OUT[t].c + "'>◆ " + OUT[t].n + (d.tech === t ? "（当前）" : "") + "</span><span class='p'>战力 +" + OUT[t].p + "</span>";
+      el.onclick = () => {
+        d.tech = (d.tech === t) ? null : t;
+        document.getElementById("eqModal").classList.remove("on");
+        renderDiscTab(); save();
+        toast(d.tech ? "「" + name + "」习得《" + OUT[t].n + "》" : "「" + name + "」遗忘功法");
+      };
+      box.appendChild(el);
+    });
+  }
+  document.getElementById("eqModal").classList.add("on");
+}
+
+/* ---------- 秘境 ---------- */
+function dungeonGo(idx){
+  const D = DUNGEONS[idx];
+  const now = Date.now();
+  if(now < S.dunCd){ toast("弟子们尚在调息（" + Math.ceil((S.dunCd - now)/1000) + "s）", true); return; }
+  const pw = totalPow();
+  const log = document.getElementById("battleLog");
+  log.style.display = "block";
+  const win = pw >= D.pow;
+  const lines = [
+    "<span class='info'>弟子团（战力 " + pw + "）踏入【" + D.n + "】……</span>",
+  ];
+  const mainTech = S.disc.find(d => d.tech);
+  if(win){
+    lines.push("<span class='info'>" + (mainTech ? "「" + mainTech.name + "」施展《" + OUT[mainTech.tech].n + "》！" : "弟子们以格物之理布阵！") + "妖兽应声倒地！</span>");
+    S.stone += D.stone; S.exp += Math.round(D.exp * bonus().expRate);
+    lines.push("<span class='win'>✦ 探索成功！灵石 +" + D.stone + " · 修为 +" + Math.round(D.exp * bonus().expRate) + "</span>");
+  } else {
+    lines.push("<span class='lose'>✗ 战力不足（需 " + D.pow + "），众人狼狈撤回……去给弟子装备更强的功法吧。</span>");
+  }
+  log.innerHTML = lines.join("<br>");
+  S.dunCd = now + 8000;
+  checkBreakReady();
+  renderHeader(); renderDunTab(); save();
+}
+
+/* ---------- 元素商店 ---------- */
+function buyEle(k){
+  const item = SHOP.find(s => s.k === k);
+  if(S.realm < item.realm){ toast("需突破至" + REALMS[item.realm].n + "后解锁", true); return; }
+  if(S.stone < item.price){ toast("灵石不足（需 " + item.price + "）", true); return; }
+  S.stone -= item.price;
+  S.unlocked.push(k);
+  if(!S.discovered.includes(k)) S.discovered.push(k);
+  toast("已解锁元素「" + EL[k].n + "」！");
+  renderCompose(); renderHeader(); save();
+}
+
+/* ---------- 突破 ---------- */
+function breakthrough(){
+  const next = REALMS[S.realm + 1];
+  if(!next) return;
+  if(S.exp < next.exp) return;
+  S.realm++;
+  sceneBreak();
+  showModal("var(--gold)", "突破 · " + next.n,
+    "霞光万道！格物宗整体突破至【" + next.n + "】。<br>" + next.note +
+    "<br><span style='color:var(--dim)'>弟子上限 " + next.disc + " · 灵气上限 " + (next.cap + bonus().cap) + "</span>",
+    "");
+  checkBreakReady();
+  renderAll(); save();
+}
+function checkBreakReady(){
+  const next = REALMS[S.realm + 1];
+  const btn = document.getElementById("btnBreak");
+  if(next && S.exp >= next.exp){ btn.disabled = false; btn.classList.add("ready"); }
+  else { btn.disabled = true; btn.classList.remove("ready"); }
+}
+
+/* ---------- 自动参悟 ---------- */
+setInterval(() => {
+  if(S.realm < 1) return;
+  if(S.qi < 15) return;
+  const pool = S.discovered.filter(k => !OUT[k] || OUT[k].k === "m");
+  if(pool.length < 2) return;
+  const a = pool[Math.floor(Math.random()*pool.length)];
+  const b = pool[Math.floor(Math.random()*pool.length)];
+  if(a === b) return;
+  S.qi -= 15;
+  const recipe = R[[a,b].sort().join("_")];
+  sceneCombo(a, b);
+  if(recipe && recipe.out){
+    const outs = Array.isArray(recipe.out) ? recipe.out : [recipe.out];
+    const fresh = outs.filter(o => !S.discovered.includes(o));
+    outs.forEach(o => { if(!S.discovered.includes(o)) S.discovered.push(o); });
+    if(fresh.length){
+      const info = OUT[fresh[0]];
+      const gainExp = Math.round(15 * (info.t || 1) * (1 + S.realm) * bonus().expRate);
+      S.exp += gainExp; S.stone += 10 * (info.t || 1);
+      if(info.k === "t" && !S.treasures.includes(fresh[0])) S.treasures.push(fresh[0]);
+      if(fresh[0] === "henghe") sceneMushroom();
+      toast("弟子们自行参悟出新物「" + info.n + "」！修为 +" + gainExp);
+    }
+    checkBreakReady(); renderAll(); save();
+  }
+}, 30000);
+
+/* ---------- 主循环（资源tick） ---------- */
+let lastTick = Date.now();
+setInterval(() => {
+  const now = Date.now();
+  const dt = Math.min((now - lastTick) / 1000, 5);
+  lastTick = now;
+  S.qi = Math.min(S.qi + qiPerSec() * dt, qiCap());
+  S.exp += expPerSec() * dt;
+  checkBreakReady();
+  renderHeader();
+}, 1000);
+
+/* ---------- UI 渲染 ---------- */
+function renderHeader(){
+  const r = REALMS[S.realm];
+  document.getElementById("realmBadge").textContent = r.n;
+  const next = REALMS[S.realm + 1];
+  if(next){
+    document.getElementById("expTxt").textContent = Math.floor(S.exp) + " / " + next.exp;
+    document.getElementById("expFill").style.width = Math.min(S.exp / next.exp * 100, 100) + "%";
+  } else {
+    document.getElementById("expTxt").textContent = Math.floor(S.exp) + "（已合道）";
+    document.getElementById("expFill").style.width = "100%";
+  }
+  document.getElementById("qiTxt").textContent = Math.floor(S.qi) + " / " + qiCap();
+  document.getElementById("qiRate").textContent = "（+" + qiPerSec().toFixed(1) + "/s）";
+  document.getElementById("stoneTxt").textContent = Math.floor(S.stone);
+}
+
+let curTab = "compose";
+function renderAll(){
+  renderHeader();
+  renderCompose();
+  renderCodex();
+  renderDiscTab();
+  renderDunTab();
+}
+function renderCompose(){
+  // 商店
+  const shopRow = document.getElementById("shopRow");
+  shopRow.innerHTML = "";
+  let anyShop = false;
+  SHOP.forEach(item => {
+    if(S.unlocked.includes(item.k)) return;
+    if(S.realm < item.realm) return;
+    anyShop = true;
+    const el = document.createElement("div");
+    el.className = "shopItem";
+    el.innerHTML = "<span class='dot' style='background:" + EL[item.k].c + ";color:" + EL[item.k].c + "'></span>" +
+      "<span>" + EL[item.k].n + " · " + EL[item.k].d.split("，")[0] + "</span>" +
+      "<button " + (S.stone < item.price ? "disabled" : "") + ">" + item.price + "◆</button>";
+    el.querySelector("button").onclick = () => buyEle(item.k);
+    shopRow.appendChild(el);
+  });
+  if(!anyShop) shopRow.innerHTML = "<span style='font-size:11px;color:var(--dim)'>" +
+    (S.realm >= 4 ? "万灵已齐。" : "突破境界后，万象阁会带来更玄妙的元素") + "</span>";
+  // 元素网格
+  const grid = document.getElementById("eleGrid");
+  grid.innerHTML = "";
+  const usable = S.unlocked.concat(S.discovered.filter(k => OUT[k] && OUT[k].k !== "g"));
+  const seen = {};
+  usable.forEach(k => {
+    if(seen[k]) return; seen[k] = 1;
+    const info = EL[k] || OUT[k];
+    const el = document.createElement("button");
+    el.className = "eleBtn";
+    el.innerHTML = "<span class='d' style='background:" + info.c + ";color:" + info.c + "'></span>" +
+      "<span class='nm'>" + info.n + "</span>" +
+      (EL[k] ? "<span class='sm'>灵元</span>" : "<span class='sm'>灵物</span>");
+    el.onclick = () => pickEle(k);
+    grid.appendChild(el);
+  });
+  // 槽位
+  [["slotA","slotAd","slotAn","slotAh",slotA],["slotB","slotBd","slotBn","slotBh",slotB]].forEach(([_, dId, nId, hId, val]) => {
+    const d = document.getElementById(dId), n = document.getElementById(nId), h = document.getElementById(hId);
+    if(val){
+      const info = EL[val] || OUT[val];
+      d.style.display = "block"; d.style.background = info.c; d.style.color = info.c;
+      n.textContent = info.n; h.textContent = "点击移除";
+    } else {
+      d.style.display = "none"; n.textContent = "— 空 —"; h.textContent = "点击元素放入";
+    }
+  });
+  document.getElementById("composeHint").textContent =
+    (slotA && slotB) ? "化合需 8 灵气 · 未发现的组合才是惊喜" :
+    "格物之道：万物皆可两两相合（共 " + Object.keys(R).length + " 种已知组合）";
+}
+function pickEle(k){
+  if(slotA === k || slotB === k){
+    if(slotA === k) slotA = null; else slotB = null;
+  } else if(!slotA) slotA = k;
+  else if(!slotB) slotB = k;
+  else { slotA = k; slotB = null; }
+  renderCompose();
+}
+function renderCodex(){
+  const mats = Object.keys(OUT).filter(k => OUT[k].k === "m");
+  const techs = Object.keys(OUT).filter(k => OUT[k].k === "g");
+  const treasures = Object.keys(OUT).filter(k => OUT[k].k === "t");
+  document.getElementById("codexCount").textContent =
+    "已发现 " + S.discovered.filter(k => OUT[k]).length + " / " + Object.keys(OUT).length + " 种 · 万象无穷，格物不止";
+  const build = (keys, gridId, cls) => {
+    const g = document.getElementById(gridId);
+    g.innerHTML = "";
+    keys.forEach(k => {
+      const has = S.discovered.includes(k);
+      const el = document.createElement("div");
+      el.className = "cxItem " + (has ? cls : "unknown");
+      el.innerHTML = has ?
+        "<span class='d' style='background:" + OUT[k].c + ";color:" + OUT[k].c + "'></span>" + OUT[k].n +
+        "<div class='kd'>" + (OUT[k].k === "g" ? "战力 " + OUT[k].p : OUT[k].k === "t" ? "宝物" : "灵物") + "</div>" :
+        "<span class='d'></span>？？？<div class='kd'>未发现</div>";
+      if(has){
+        el.onclick = () => showModal(OUT[k].c, OUT[k].n, OUT[k].d, "");
+      }
+      g.appendChild(el);
+    });
+  };
+  build(mats, "codexGrid", "");
+  build(techs, "codexGridG", "g");
+  build(treasures, "codexGridT", "t");
+}
+function renderDiscTab(){
+  const cap = REALMS[S.realm].disc;
+  const cost = 100 * Math.pow(2, S.disc.length - 2);
+  const btn = document.getElementById("btnRecruit");
+  btn.disabled = S.disc.length >= cap || S.stone < cost;
+  btn.textContent = S.disc.length >= cap ? "弟子已满" : "招募弟子（" + cost + "◆）";
+  document.getElementById("discCap").textContent = "弟子 " + S.disc.length + " / " + cap + "（突破境界提升上限）";
+  document.getElementById("powTotal").textContent = "宗门总战力：" + totalPow();
+  const list = document.getElementById("discList");
+  list.innerHTML = "";
+  S.disc.forEach(d => {
+    const el = document.createElement("div");
+    el.className = "discCard";
+    const techName = d.tech ? "<span style='color:" + OUT[d.tech].c + "'>《" + OUT[d.tech].n + "》</span>" : "未修功法";
+    el.innerHTML =
+      "<div class='discAv' style='filter:hue-rotate(" + d.hue + "deg)'>🧘</div>" +
+      "<div class='discInfo'><div class='nm'>" + d.name + "</div><div class='tc'>" + techName + "</div></div>" +
+      "<div class='discPow'>战力 " + discPow(d) + "</div>" +
+      "<button class='btnEq'>装备功法</button>";
+    el.querySelector("button").onclick = () => openEquip(d.name);
+    list.appendChild(el);
+  });
+  const tl = document.getElementById("treasureList");
+  tl.innerHTML = S.treasures.length ? "" : "<span style='font-size:11px;color:var(--dim)'>尚未炼成宝物——某些化合产物会成为宗门至宝，自动生效。</span>";
+  S.treasures.forEach(t => {
+    const el = document.createElement("span");
+    el.className = "treasTag";
+    el.textContent = "◆ " + OUT[t].n;
+    el.style.cursor = "pointer";
+    el.onclick = () => showModal(OUT[t].c, OUT[t].n, OUT[t].d, "");
+    tl.appendChild(el);
+  });
+}
+function renderDunTab(){
+  const pw = totalPow();
+  const list = document.getElementById("dunList");
+  list.innerHTML = "";
+  DUNGEONS.forEach((D, i) => {
+    const ok = pw >= D.pow;
+    const el = document.createElement("div");
+    el.className = "dunCard";
+    el.innerHTML =
+      "<div class='row1'><span class='nm'>" + D.n + "</span><span class='pw " + (ok ? "ok" : "") + "'>需战力 " + D.pow + (ok ? " ✓" : "") + "</span></div>" +
+      "<div class='rw'>掉落：灵石 <b>" + D.stone + "</b> · 修为 <b>" + D.exp + "</b></div>" +
+      "<button class='btnGo " + (ok ? "ready" : "") + "'>" + (ok ? "探索" : "战力不足") + "</button>";
+    el.querySelector("button").onclick = () => dungeonGo(i);
+    list.appendChild(el);
+  });
+}
+
+/* ---------- 事件绑定 ---------- */
+document.querySelectorAll("#tabs button").forEach(b => {
+  b.onclick = () => {
+    document.querySelectorAll("#tabs button").forEach(x => x.classList.remove("on"));
+    document.querySelectorAll(".tabBody").forEach(x => x.classList.remove("on"));
+    b.classList.add("on");
+    document.getElementById("tab-" + b.dataset.tab).classList.add("on");
+  };
+});
+document.getElementById("btnCompose").onclick = compose;
+document.getElementById("slotA").onclick = () => { slotA = null; renderCompose(); };
+document.getElementById("slotB").onclick = () => { slotB = null; renderCompose(); };
+document.getElementById("btnRecruit").onclick = recruit;
+document.getElementById("btnBreak").onclick = breakthrough;
+document.getElementById("eqModal").onclick = e => { if(e.target.id === "eqModal") e.target.classList.remove("on"); };
+
+/* =====================================================
+   场景动画（Canvas）
+   ===================================================== */
+const cv = document.getElementById("cv");
+const ctx = cv.getContext("2d");
+let W = 0, H = 0, DPR = 1;
+function resize(){
+  const r = cv.parentElement.getBoundingClientRect();
+  DPR = window.devicePixelRatio || 1;
+  W = r.width; H = r.height;
+  cv.width = W * DPR; cv.height = H * DPR;
+  ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+}
+window.addEventListener("resize", resize);
+resize();
+
+/* 弟子实体 */
+const actors = [];
+function syncActors(){
+  while(actors.length < S.disc.length){
+    actors.push({
+      x: W + 20 + Math.random()*60, y: groundY() + (Math.random()*40 - 20),
+      tx: 0, ty: 0, state: "walk", t: Math.random()*3,
+      tech: null, hue: Math.random()*360, sitT: 0, flashT: 0
+    });
+  }
+  while(actors.length > S.disc.length) actors.pop();
+  actors.forEach((a, i) => {
+    const d = S.disc[i];
+    a.tech = d ? d.tech : null;
+    a.name = d ? d.name : "";
+  });
+}
+function groundY(){ return H * 0.78; }
+let pendingFlash = null, mushroomT = -1, breakT = -1;
+
+/* 粒子 */
+const parts = [];
+function spawnQi(x, y, color){
+  parts.push({x, y, vx: (Math.random()-.5)*10, vy: -20 - Math.random()*20, life: 2 + Math.random(), max: 3, c: color, sz: 2 + Math.random()*2, grav: 0});
+}
+function spawnBurst(x, y, color, n){
+  for(let i = 0; i < n; i++){
+    const ang = Math.random() * Math.PI * 2, sp = 40 + Math.random()*90;
+    parts.push({x, y, vx: Math.cos(ang)*sp, vy: Math.sin(ang)*sp, life: .8 + Math.random()*.6, max: 1.4, c: color, sz: 2 + Math.random()*3, grav: 60});
+  }
+}
+function sceneNewDisc(){ /* 新弟子从右侧走入，由 syncActors 的 x 初始值实现 */ }
+function sceneMushroom(){
+  mushroomT = 0;
+  for(let i = 0; i < 60; i++){
+    const ang = Math.random() * Math.PI * 2, sp = 20 + Math.random()*50;
+    parts.push({x: W/2 + (Math.random()-.5)*30, y: groundY(), vx: Math.cos(ang)*sp*.4, vy: -80 - Math.random()*120, life: 3 + Math.random()*2, max: 5, c: i%3 ? "#ff9a4d" : "#b8a890", sz: 5 + Math.random()*8, grav: -8});
+  }
+}
+function sceneBreak(){
+  breakT = 0;
+  actors.forEach(a => spawnBurst(a.x, a.y - 14, "#e8c57a", 24));
+}
+function sceneCombo(a, b){
+  const ca = (EL[a] || OUT[a] || {c:"#fff"}).c;
+  const cb = (EL[b] || OUT[b] || {c:"#fff"}).c;
+  if(!actors.length) return;
+  const act = actors[Math.floor(Math.random()*actors.length)];
+  act.flashT = 1.6;
+  act.flashC1 = ca; act.flashC2 = cb;
+}
+function sceneFlashBig(color){
+  actors.forEach(a => { a.flashT = 1.2; a.flashC1 = color; a.flashC2 = "#fff"; });
+}
+
+/* 星星 */
+const stars = [];
+for(let i = 0; i < 50; i++) stars.push({x: Math.random(), y: Math.random()*0.5, tw: Math.random()*6.28});
+
+let lastFrame = performance.now();
+function loop(now){
+  const dt = Math.min((now - lastFrame) / 1000, 0.05);
+  lastFrame = now;
+  syncActors();
+  update(dt);
+  draw(now / 1000, dt);
+  requestAnimationFrame(loop);
+}
+function update(dt){
+  // 弟子行为
+  actors.forEach(a => {
+    a.t -= dt;
+    if(a.flashT > 0) a.flashT -= dt;
+    if(a.state === "walk"){
+      const dx = a.tx - a.x, dy = a.ty - a.y;
+      const dist = Math.hypot(dx, dy);
+      if(dist < 6 || a.t <= 0){
+        if(Math.random() < 0.35){ a.state = "sit"; a.sitT = 3 + Math.random()*4; }
+        else { a.tx = 60 + Math.random()*(W-120); a.ty = groundY() + (Math.random()*36 - 18); a.t = 2 + Math.random()*4; }
+      } else {
+        a.x += dx/dist * 28 * dt; a.y += dy/dist * 28 * dt;
+        a.step = (a.step || 0) + dt * 10;
+      }
+    } else {
+      a.sitT -= dt;
+      if(Math.random() < dt * 2) spawnQi(a.x, a.y - 20, a.tech ? OUT[a.tech].c : "#b48cff");
+      if(a.sitT <= 0){ a.state = "walk"; a.tx = 60 + Math.random()*(W-120); a.ty = groundY() + (Math.random()*36 - 18); a.t = 2 + Math.random()*4; }
+    }
+  });
+  // 粒子
+  for(let i = parts.length - 1; i >= 0; i--){
+    const p = parts[i];
+    p.life -= dt;
+    p.x += p.vx * dt; p.y += p.vy * dt;
+    p.vy += (p.grav || -6) * dt;
+    if(p.life <= 0) parts.splice(i, 1);
+  }
+  if(pendingFlash){ sceneFlashBig(pendingFlash); pendingFlash = null; }
+  if(mushroomT >= 0){ mushroomT += dt; if(mushroomT > 6) mushroomT = -1; }
+  if(breakT >= 0){ breakT += dt; if(breakT > 2) breakT = -1; }
+}
+function lerpC(c1, c2, t){
+  const p = h => [parseInt(h.slice(1,3),16), parseInt(h.slice(3,5),16), parseInt(h.slice(5,7),16)];
+  const a = p(c1), b = p(c2);
+  return "rgb(" + a.map((v,i) => Math.round(v + (b[i]-v)*t)).join(",") + ")";
+}
+function draw(time, dt){
+  // 昼夜
+  const dayT = (time / 90) % 1; // 90秒一昼夜
+  const night = Math.max(0, Math.sin((dayT - 0.25) * Math.PI * 2) * 0.5 + 0.5);
+  // 天空
+  const skyTop = lerpC("#7fb8e8", "#0a0c1e", night);
+  const skyBot = lerpC("#d8e8f0", "#1a1f30", night);
+  const g = ctx.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, skyTop); g.addColorStop(1, skyBot);
+  ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+  // 星星
+  if(night > 0.2){
+    ctx.fillStyle = "rgba(255,255,255," + (night * 0.9) + ")";
+    stars.forEach(s => {
+      const tw = 0.5 + Math.sin(time*2 + s.tw)*0.5;
+      ctx.globalAlpha = night * tw;
+      ctx.fillRect(s.x * W, s.y * H, 1.6, 1.6);
+    });
+    ctx.globalAlpha = 1;
+  }
+  // 日月
+  const orbX = W * (0.15 + dayT * 0.7), orbY = H*0.22 + Math.sin(dayT*Math.PI*2)*H*0.1;
+  ctx.fillStyle = night > 0.5 ? "#e8e8ff" : "#ffe89a";
+  ctx.beginPath(); ctx.arc(orbX, orbY, night > 0.5 ? 12 : 18, 0, 7); ctx.fill();
+  if(night <= 0.5){ ctx.globalAlpha = 0.25; ctx.beginPath(); ctx.arc(orbX, orbY, 30, 0, 7); ctx.fillStyle = "#fff3b0"; ctx.fill(); ctx.globalAlpha = 1; }
+  // 远山两重
+  ctx.fillStyle = lerpC("#8fa8b8", "#141828", night*0.85);
+  mountains(H*0.52, 90, 0.012, 0);
+  ctx.fillStyle = lerpC("#6a88a0", "#101420", night*0.85);
+  mountains(H*0.62, 70, 0.02, 100);
+  // 大殿
+  drawTemple(night);
+  // 地面
+  ctx.fillStyle = lerpC("#5a7a50", "#1a2420", night*0.8);
+  ctx.fillRect(0, groundY() + 22, W, H);
+  ctx.fillStyle = lerpC("#6a8a5a", "#243028", night*0.8);
+  ctx.fillRect(0, groundY() + 22, W, 5);
+  // 蘑菇云
+  if(mushroomT >= 0 && mushroomT < 6){
+    const p = mushroomT / 6;
+    const my = groundY() - p * H * 0.55;
+    ctx.globalAlpha = Math.max(0, 1 - p);
+    ctx.fillStyle = "#ff9a4d";
+    ctx.beginPath(); ctx.arc(W/2, my, 26 + p*36, 0, 7); ctx.fill();
+    ctx.fillStyle = "#8a7a68";
+    ctx.fillRect(W/2 - 12, my, 24, groundY() - my);
+    ctx.globalAlpha = 1;
+  }
+  // 弟子
+  actors.forEach(a => drawActor(a, time));
+  // 粒子
+  parts.forEach(p => {
+    ctx.globalAlpha = Math.max(0, p.life / p.max) * 0.85;
+    ctx.fillStyle = p.c;
+    ctx.beginPath(); ctx.arc(p.x, p.y, p.sz, 0, 7); ctx.fill();
+  });
+  ctx.globalAlpha = 1;
+}
+function mountains(baseY, amp, freq, seed){
+  ctx.beginPath();
+  ctx.moveTo(0, H);
+  for(let x = 0; x <= W; x += 8){
+    const y = baseY - Math.abs(Math.sin((x + seed) * freq)) * amp - Math.sin((x + seed) * 0.005) * amp * 0.6;
+    ctx.lineTo(x, y);
+  }
+  ctx.lineTo(W, H);
+  ctx.closePath(); ctx.fill();
+}
+function drawTemple(night){
+  const cx = W/2, base = groundY() + 22;
+  const w = Math.min(180, W*0.3), h = 60;
+  ctx.fillStyle = lerpC("#8a5a3a", "#3a2a20", night*0.7);
+  ctx.fillRect(cx - w/2, base - h, w, h);
+  // 屋顶
+  ctx.fillStyle = lerpC("#c04a3a", "#5a2a28", night*0.7);
+  ctx.beginPath();
+  ctx.moveTo(cx - w/2 - 24, base - h);
+  ctx.lineTo(cx, base - h - 38);
+  ctx.lineTo(cx + w/2 + 24, base - h);
+  ctx.closePath(); ctx.fill();
+  // 门
+  ctx.fillStyle = lerpC("#3a2418", "#1a120c", night*0.7);
+  ctx.fillRect(cx - 14, base - 36, 28, 36);
+  // 匾额
+  ctx.fillStyle = "#e8c57a";
+  ctx.font = "11px sans-serif"; ctx.textAlign = "center";
+  ctx.globalAlpha = 0.9;
+  ctx.fillText("格 物 宗", cx, base - h - 10);
+  ctx.globalAlpha = 1;
+  // 灯笼光
+  if(night > 0.4){
+    ctx.globalAlpha = 0.3;
+    ctx.fillStyle = "#ff9a4d";
+    ctx.beginPath(); ctx.arc(cx - w/2 + 12, base - h + 14, 8, 0, 7); ctx.fill();
+    ctx.beginPath(); ctx.arc(cx + w/2 - 12, base - h + 14, 8, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+}
+function drawActor(a, time){
+  const sit = a.state === "sit";
+  const bodyC = "hsl(" + Math.round(a.hue) + ",45%,62%)";
+  const bob = sit ? 0 : Math.sin((a.step || 0)) * 1.5;
+  const y = a.y + bob;
+  // 打坐灵气光环
+  if(sit){
+    ctx.globalAlpha = 0.12 + Math.sin(time*2 + a.hue)*0.05;
+    ctx.fillStyle = a.tech ? OUT[a.tech].c : "#b48cff";
+    ctx.beginPath(); ctx.arc(a.x, y - 10, 20, 0, 7); ctx.fill();
+    ctx.globalAlpha = 1;
+  }
+  // 功法光效
+  if(a.tech){
+    ctx.globalAlpha = 0.18 + Math.sin(time*3)*0.06;
+    ctx.strokeStyle = OUT[a.tech].c;
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(a.x, y - 8, 16, 0, 7); ctx.stroke();
+    ctx.globalAlpha = 1;
+  }
+  // 腿
+  ctx.strokeStyle = "#2a3448"; ctx.lineWidth = 2;
+  ctx.beginPath();
+  if(sit){
+    ctx.moveTo(a.x - 5, y); ctx.lineTo(a.x + 5, y); // 盘腿
+  } else {
+    const sw = Math.sin((a.step || 0)) * 3;
+    ctx.moveTo(a.x, y); ctx.lineTo(a.x - sw, y + 6);
+    ctx.moveTo(a.x, y); ctx.lineTo(a.x + sw, y + 6);
+  }
+  ctx.stroke();
+  // 身体
+  ctx.fillStyle = bodyC;
+  ctx.fillRect(a.x - 4, y - 10, 8, 10);
+  // 头
+  ctx.fillStyle = "#f0d8b8";
+  ctx.beginPath(); ctx.arc(a.x, y - 14, 4.5, 0, 7); ctx.fill();
+  // 发髻
+  ctx.fillStyle = "#2a2a3a";
+  ctx.beginPath(); ctx.arc(a.x, y - 18, 2, 0, 7); ctx.fill();
+  // 合体闪光演出
+  if(a.flashT > 0){
+    const p = 1 - a.flashT / 1.6;
+    const cx1 = a.x - 26 + 52 * Math.min(p*1.8, 1) * 0.5, cx2 = a.x + 26 - 52 * Math.min(p*1.8, 1) * 0.5;
+    ctx.fillStyle = a.flashC1 || "#fff";
+    ctx.beginPath(); ctx.arc(cx1, y - 26, 4, 0, 7); ctx.fill();
+    ctx.fillStyle = a.flashC2 || "#fff";
+    ctx.beginPath(); ctx.arc(cx2, y - 26, 4, 0, 7); ctx.fill();
+    if(a.flashT < 0.5){
+      ctx.globalAlpha = (0.5 - a.flashT) * 2;
+      ctx.fillStyle = "#fff";
+      ctx.beginPath(); ctx.arc(a.x, y - 26, 12, 0, 7); ctx.fill();
+      ctx.globalAlpha = 1;
+    }
+  }
+  // 名签
+  ctx.fillStyle = "rgba(232,197,122,.75)";
+  ctx.font = "9px sans-serif"; ctx.textAlign = "center";
+  ctx.fillText(a.name, a.x, y + 16);
+}
+
+/* ---------- 启动 ---------- */
+load();
+S.treasures = S.discovered.filter(k => OUT[k] && OUT[k].k === "t");
+renderAll();
+checkBreakReady();
+syncActors();
+actors.forEach(a => { a.x = Math.random()*(W-120)+60; a.tx = a.x; });
+requestAnimationFrame(loop);
+setInterval(save, 10000);
+window.addEventListener("beforeunload", save);
+toast("欢迎回到格物宗，掌门！");
+</script>
+</body>
+</html>
