@@ -230,6 +230,22 @@ button{font-family:inherit; cursor:pointer;}
 .beastCard .bInfo .bd{font-size:10px; color:var(--dim); margin-top:2px;}
 .beastCard.locked{opacity:.45;}
 .beastCard.locked .bn{color:var(--dim);}
+/* 资质 & 丹药阁 */
+.discInfo .apt{font-size:11px; margin-top:1px; letter-spacing:1px;}
+.pillCard{
+  display:flex; align-items:center; gap:10px; padding:8px 10px; margin-bottom:6px;
+  border:1px solid var(--line); border-radius:8px; background:var(--panel2);
+}
+.pillCard .pDot{width:20px; height:20px; border-radius:50%; flex-shrink:0; box-shadow:0 0 8px currentColor;}
+.pillCard .pInfo{flex:1; min-width:0;}
+.pillCard .pn{font-size:13px;}
+.pillCard .pd{font-size:10px; color:var(--dim); margin-top:1px;}
+.btnUse{
+  padding:4px 12px; border:1px solid var(--green); border-radius:5px;
+  background:rgba(127,212,138,.1); color:var(--green); font-size:11px; white-space:nowrap;
+}
+.btnUse:disabled{opacity:.35; cursor:not-allowed; border-color:var(--line); color:var(--dim);}
+.cxItem.d{border-color:rgba(127,212,138,.4);}
 .toast{
   padding:9px 16px; background:rgba(22,26,34,.95); border:1px solid var(--gold); border-radius:8px;
   font-size:12px; color:var(--gold2); animation:tIn .25s ease; max-width:300px;
@@ -298,6 +314,8 @@ button{font-family:inherit; cursor:pointer;}
       <div id="codexGridG"></div>
       <div class="cgTitle">宗门宝物</div>
       <div id="codexGridT"></div>
+      <div class="cgTitle">丹药</div>
+      <div id="codexGridD"></div>
     </div>
 
     <!-- 弟子 -->
@@ -527,6 +545,12 @@ const OUT = {
   g_qianli:{n:"千里眼通神诀",k:"g",c:"#9ff0ff",p:80,d:"阴极灵光与神光相济，洞察千里。"},
   g_chilong:{n:"焚地赤龙功",k:"g",c:"#ff6b3f",p:100,d:"地脉之火激沼气，赤龙自地底腾空。"},
   g_huguang:{n:"弧光闪断诀",k:"g",c:"#fff0a8",p:65,d:"弧光一闪，倏忽断金。"},
+  // ===== v0.3 丹药 =====
+  p_juqi:{n:"聚气丹",k:"d",c:"#b0e8ff",t:2,d:"灵气凝丹，服之修为 +80。"},
+  p_pojing:{n:"破境丹",k:"d",c:"#ff8f4d",t:3,d:"焰色双辉入丹炉，服之修为 +400。"},
+  p_peiyuan:{n:"培元丹",k:"d",c:"#e8f8ff",t:2,d:"灵盐溶于水——凡间叫生理盐水。服之灵气全满。"},
+  p_xisui:{n:"洗髓丹",k:"d",c:"#c8ffd8",t:4,d:"沃灵液涤清灵，洗经伐髓——服之可令一名弟子灵根资质提升一档，仙品封顶。"},
+  p_liaoshang:{n:"疗伤丹",k:"d",c:"#ffd0d0",t:3,d:"秽灵水与净雾相抵，毒去清存。服用后金钟罩护体，下一场战斗弟子无人被击倒。"},
 };
 
 /* ---------- 配方表（key = 两材料名排序后 _ 连接） ---------- */
@@ -670,6 +694,12 @@ rec("fusichen","youhe","g_fushe","辐射蚀骨，幽核养魂——禁术成。"
 rec("qingling2","qingfeng","g_jingshi","清灵携清风，净化万秽。");
 rec("yinjilingguang","shenguang","g_qianli","灵光与神光相济，洞察千里。");
 rec("hudienguang","dianguang","g_huguang","弧光电光相合，一闪断金。");
+/* ===== v0.3 丹药配方 ===== */
+rec("zhengqi","dingqi","p_juqi","蒸汽与定气入炉凝丹——聚气丹成！");
+rec("xuanhuangyan","liuhuo","p_pojing","玄黄焰与硫火同炉，丹成九转——破境丹！");
+rec("lingyan","water","p_peiyuan","灵盐化于水，温养培元——凡间称之为生理盐水。");
+rec("wolinye","qingling2","p_xisui","沃灵液涤清灵之气，洗经伐髓——洗髓丹成！");
+rec("huilingshui","jinglingwu","p_liaoshang","秽灵水遇净灵雾，毒去清存——疗伤丹成！");
 
 /* ---------- 境界 ---------- */
 const REALMS = [
@@ -724,10 +754,32 @@ function save(){
 function load(){
   try{
     const raw = localStorage.getItem(SAVE_KEY);
-    if(raw){ S = Object.assign(defaultState(), JSON.parse(raw)); return; }
+    if(raw){
+      S = Object.assign(defaultState(), JSON.parse(raw));
+      // 存档兼容：v0.2 及以前的弟子无资质字段
+      S.disc.forEach(d => { if(!d.apt) d.apt = 1; });
+      if(!S.pills) S.pills = { p_juqi:0, p_pojing:0, p_peiyuan:0, p_xisui:0, p_liaoshang:0 };
+      return;
+    }
   }catch(e){}
   S = defaultState();
 }
+
+/* ---------- 灵根资质 ---------- */
+const APT_NAMES = ["凡品","良品","优品","极品","仙品"];
+const APT_COLORS = ["#9aa0b0","#7fd48a","#5ab8ff","#b48cff","#ffd700"];
+const APT_MULT = [1, 1.15, 1.3, 1.5, 1.8];
+const APT_WEIGHTS = [50, 25, 15, 8, 2];
+function rollApt(){
+  const total = APT_WEIGHTS.reduce((a,b)=>a+b, 0);
+  let r = Math.random() * total;
+  for(let i = 0; i < APT_WEIGHTS.length; i++){
+    r -= APT_WEIGHTS[i];
+    if(r <= 0) return i + 1;
+  }
+  return 1;
+}
+function aptStars(n){ return "★".repeat(n) + "☆".repeat(5 - n); }
 
 /* ---------- 加成计算 ---------- */
 function bonus(){
@@ -744,15 +796,17 @@ function bonus(){
 }
 function qiCap(){ return REALMS[S.realm].cap + bonus().cap; }
 function qiPerSec(){
-  return (1 + S.disc.length * 0.4) * bonus().qiRate;
+  const fromDisc = S.disc.reduce((s,d) => s + 0.4 * APT_MULT[(d.apt || 1) - 1], 0);
+  return (1 + fromDisc) * bonus().qiRate;
 }
 function expPerSec(){
-  return S.disc.length * 0.15 * (1 + S.realm * 0.5) * bonus().expRate;
+  const fromDisc = S.disc.reduce((s,d) => s + 0.15 * APT_MULT[(d.apt || 1) - 1], 0);
+  return fromDisc * (1 + S.realm * 0.5) * bonus().expRate;
 }
 function discPow(d){
   let p = 5;
   if(d.tech && OUT[d.tech]) p += OUT[d.tech].p;
-  return Math.round(p * bonus().powRate);
+  return Math.round(p * APT_MULT[(d.apt || 1) - 1] * bonus().powRate);
 }
 function totalPow(){
   return S.disc.reduce((s,d) => s + discPow(d), 0);
@@ -800,7 +854,13 @@ function compose(){
   }
   const outs = Array.isArray(recipe.out) ? recipe.out : [recipe.out];
   let newOne = null;
+  const pillGain = [];
+  if(!S.pills) S.pills = {};
   for(const o of outs){
+    if(OUT[o] && OUT[o].k === "d"){
+      S.pills[o] = (S.pills[o] || 0) + 1;
+      pillGain.push(o);
+    }
     if(!S.discovered.includes(o)){
       S.discovered.push(o);
       if(!newOne) newOne = o;
@@ -813,17 +873,23 @@ function compose(){
       if(o === "henghe") sceneMushroom();
       showModal(info.c, "发现「" + info.n + "」",
         info.d + (info.k === "g" ? "<br><span style='color:var(--blue)'>功法 · 战力 " + info.p + "，可在弟子面板装备</span>" :
-                 info.k === "t" ? "<br><span style='color:var(--blue)'>宗门宝物 · 自动生效</span>" : ""),
+                 info.k === "t" ? "<br><span style='color:var(--blue)'>宗门宝物 · 自动生效</span>" :
+                 info.k === "d" ? "<br><span style='color:var(--blue)'>丹药 · 已入丹药阁，弟子面板服用</span>" : ""),
         recipe.msg + (outs.length > 1 ? "（另得 " + OUT[outs[outs.indexOf(o)+1] || outs[0]].n + "）" : "") +
         "<br><span style='color:var(--gold)'>修为 +" + gainExp + " · 灵石 +" + gainStone + "</span>");
     }
   }
   if(!newOne){
     const o0 = OUT[outs[0]];
-    toast("炼出「" + o0.n + "」——已在图鉴中", true);
+    if(pillGain.length){
+      toast("炼出「" + OUT[pillGain[0]].n + "」×1，已入丹药阁");
+    } else {
+      toast("炼出「" + o0.n + "」——已在图鉴中", true);
+    }
   } else {
     // 双产物时的第二条提示
     if(outs.length > 1) toast("额外获得「" + OUT[outs[1]].n + "」");
+    else if(pillGain.length) toast("丹药已入丹药阁（弟子面板服用）");
   }
   checkBreakReady();
   renderAll(); save();
@@ -839,10 +905,71 @@ function recruit(){
   S.stone -= cost;
   let name;
   do{ name = DAOHAO[Math.floor(Math.random() * DAOHAO.length)]; }while(S.disc.some(d => d.name === name));
-  S.disc.push({name, tech:null, hue: Math.random()*360});
+  const apt = rollApt();
+  S.disc.push({name, tech:null, hue: Math.random()*360, apt});
   sceneNewDisc();
-  toast("新弟子「" + name + "」入门了！");
+  toast("新弟子「" + name + "」入门了！灵根：" + APT_NAMES[apt-1] + (apt >= 4 ? "！！" : apt === 3 ? "！" : ""));
+  if(apt >= 4) sceneBreak();
   renderDiscTab(); renderHeader(); save();
+}
+
+/* ---------- 丹药服用 ---------- */
+function usePill(pk){
+  if(!S.pills) S.pills = {};
+  const cnt = S.pills[pk] || 0;
+  if(cnt <= 0){ toast("丹药不足——去合成台炼制吧", true); return; }
+  if(pk === "p_xisui"){
+    pickDisciple("选择提升资质的弟子（仙品封顶）", (d) => {
+      if(d.apt >= 5){ toast("「" + d.name + "」已是仙品灵根，洗髓无益", true); return false; }
+      S.pills.p_xisui--;
+      d.apt++;
+      toast("「" + d.name + "」服下洗髓丹，灵根升至【" + APT_NAMES[d.apt-1] + "】" + aptStars(d.apt));
+      sceneFlash("p_xisui");
+      renderDiscTab(); save();
+      return true;
+    });
+    return;
+  }
+  S.pills[pk]--;
+  if(pk === "p_juqi"){
+    const g = Math.round(80 * bonus().expRate);
+    S.exp += g;
+    toast("服下聚气丹，修为 +" + g);
+  } else if(pk === "p_pojing"){
+    const g = Math.round(400 * bonus().expRate);
+    S.exp += g;
+    toast("服下破境丹，修为 +" + g + "！");
+    checkBreakReady();
+  } else if(pk === "p_peiyuan"){
+    S.qi = qiCap();
+    toast("服下培元丹，灵气尽复！");
+  } else if(pk === "p_liaoshang"){
+    S.shield = true;
+    toast("金钟罩护体——下一场战斗弟子无人被击倒！");
+  }
+  renderDiscTab(); renderHeader(); save();
+}
+function pickDisciple(title, cb){
+  const h = document.getElementById("eqTitle");
+  h.textContent = title;
+  const box = document.getElementById("eqOpts");
+  box.innerHTML = "";
+  S.disc.forEach(d => {
+    const apt = d.apt || 1;
+    const el = document.createElement("div");
+    el.className = "eqOpt";
+    el.innerHTML = "<span style='color:" + APT_COLORS[apt-1] + "'>" + d.name + " · " + APT_NAMES[apt-1] + " " + aptStars(apt) + "</span><span class='p'>战力 " + discPow(d) + "</span>";
+    el.onclick = () => {
+      const done = cb(d);
+      if(done !== false) document.getElementById("eqModal").classList.remove("on");
+    };
+    box.appendChild(el);
+  });
+  const cancel = document.createElement("div");
+  cancel.className = "eqOpt none"; cancel.textContent = "取消";
+  cancel.onclick = () => document.getElementById("eqModal").classList.remove("on");
+  box.appendChild(cancel);
+  document.getElementById("eqModal").classList.add("on");
 }
 
 /* ---------- 功法装备 ---------- */
@@ -919,7 +1046,7 @@ function playBattle(idx, willWin){
     idx, D, B, willWin, pw,
     beast: {hp: D.pow * 5, max: D.pow * 5, flash: 0, shake: 0, dieT: -1},
     units: S.disc.slice(0, 5).map((d, i) => ({
-      name: d.name, tech: d.tech, hue: d.hue, alive: true,
+      name: d.name, tech: d.tech, hue: d.hue, apt: d.apt || 1, alive: true,
       cx: 90 + i * 44, x: 90 + i * 44, y: 0, charge: null, hurt: 0
     })),
     extra: Math.max(0, S.disc.length - 5),
@@ -988,6 +1115,13 @@ async function beastAttack(round){
   st.banner = {txt: st.B.n + " 反击！", life: 0.9, c: "#ff7a6b"};
   await bwait(320);
   const alive = st.units.filter(u => u.alive);
+  if(S.shield){
+    S.shield = false;
+    st.beast.shake = -1;
+    addLog("ult", "🛡 护体灵光闪过——疗伤丹护体，全员无伤！");
+    await bwait(430);
+    return;
+  }
   const hits = st.willWin
     ? (round >= 3 && alive.length > 2 ? 1 : (Math.random() < 0.45 ? 1 : 0))
     : Math.min(alive.length, 1 + (Math.random() < 0.5 ? 1 : 0));
@@ -1171,7 +1305,7 @@ function btRender(now, dt){
     c.fillStyle = "#2a2a3a"; c.beginPath(); c.arc(0, -18, 2, 0, 7); c.fill();
     c.restore();
     if(u.alive){
-      c.fillStyle = "rgba(232,197,122,.8)"; c.font = "9px sans-serif"; c.textAlign = "center";
+      c.fillStyle = APT_COLORS[(u.apt || 1) - 1]; c.font = "9px sans-serif"; c.textAlign = "center";
       c.fillText(u.name, x, 296);
     }
   });
@@ -1271,14 +1405,21 @@ setInterval(() => {
   if(recipe && recipe.out){
     const outs = Array.isArray(recipe.out) ? recipe.out : [recipe.out];
     const fresh = outs.filter(o => !S.discovered.includes(o));
-    outs.forEach(o => { if(!S.discovered.includes(o)) S.discovered.push(o); });
+    outs.forEach(o => {
+      if(!S.discovered.includes(o)) S.discovered.push(o);
+      if(OUT[o] && OUT[o].k === "d"){
+        if(!S.pills) S.pills = {};
+        S.pills[o] = (S.pills[o] || 0) + 1;
+        toast("弟子们炼出「" + OUT[o].n + "」×1，已入丹药阁");
+      }
+    });
     if(fresh.length){
       const info = OUT[fresh[0]];
       const gainExp = Math.round(15 * (info.t || 1) * (1 + S.realm) * bonus().expRate);
       S.exp += gainExp; S.stone += 10 * (info.t || 1);
       if(info.k === "t" && !S.treasures.includes(fresh[0])) S.treasures.push(fresh[0]);
       if(fresh[0] === "henghe") sceneMushroom();
-      toast("弟子们自行参悟出新物「" + info.n + "」！修为 +" + gainExp);
+      if(info.k !== "d") toast("弟子们自行参悟出新物「" + info.n + "」！修为 +" + gainExp);
     }
     checkBreakReady(); renderAll(); save();
   }
@@ -1383,6 +1524,7 @@ function renderCodex(){
   const mats = Object.keys(OUT).filter(k => OUT[k].k === "m");
   const techs = Object.keys(OUT).filter(k => OUT[k].k === "g");
   const treasures = Object.keys(OUT).filter(k => OUT[k].k === "t");
+  const pills = Object.keys(OUT).filter(k => OUT[k].k === "d");
   document.getElementById("codexCount").textContent =
     "已发现 " + S.discovered.filter(k => OUT[k]).length + " / " + Object.keys(OUT).length + " 种 · 万象无穷，格物不止";
   const build = (keys, gridId, cls) => {
@@ -1394,7 +1536,7 @@ function renderCodex(){
       el.className = "cxItem " + (has ? cls : "unknown");
       el.innerHTML = has ?
         "<span class='d' style='background:" + OUT[k].c + ";color:" + OUT[k].c + "'></span>" + OUT[k].n +
-        "<div class='kd'>" + (OUT[k].k === "g" ? "战力 " + OUT[k].p : OUT[k].k === "t" ? "宝物" : "灵物") + "</div>" :
+        "<div class='kd'>" + (OUT[k].k === "g" ? "战力 " + OUT[k].p : OUT[k].k === "t" ? "宝物" : OUT[k].k === "d" ? "丹药" : "灵物") + "</div>" :
         "<span class='d'></span>？？？<div class='kd'>未发现</div>";
       if(has){
         el.onclick = () => showModal(OUT[k].c, OUT[k].n, OUT[k].d, "");
@@ -1405,6 +1547,7 @@ function renderCodex(){
   build(mats, "codexGrid", "");
   build(techs, "codexGridG", "g");
   build(treasures, "codexGridT", "t");
+  build(pills, "codexGridD", "d");
 }
 function renderDiscTab(){
   const cap = REALMS[S.realm].disc;
@@ -1419,15 +1562,45 @@ function renderDiscTab(){
   S.disc.forEach(d => {
     const el = document.createElement("div");
     el.className = "discCard";
+    const apt = d.apt || 1;
     const techName = d.tech ? "<span style='color:" + OUT[d.tech].c + "'>《" + OUT[d.tech].n + "》</span>" : "未修功法";
     el.innerHTML =
       "<div class='discAv' style='filter:hue-rotate(" + d.hue + "deg)'>🧘</div>" +
-      "<div class='discInfo'><div class='nm'>" + d.name + "</div><div class='tc'>" + techName + "</div></div>" +
+      "<div class='discInfo'><div class='nm'>" + d.name + "</div>" +
+      "<div class='apt' style='color:" + APT_COLORS[apt-1] + "'>" + APT_NAMES[apt-1] + " " + aptStars(apt) + "</div>" +
+      "<div class='tc'>" + techName + "</div></div>" +
       "<div class='discPow'>战力 " + discPow(d) + "</div>" +
       "<button class='btnEq'>装备功法</button>";
     el.querySelector("button").onclick = () => openEquip(d.name);
     list.appendChild(el);
   });
+  // 丹药阁
+  const pillBox = document.createElement("div");
+  const pillSub = document.createElement("div");
+  pillSub.className = "subT"; pillSub.style.marginTop = "14px";
+  pillSub.textContent = "◆ 丹药阁（合成台炼制，服用即生效）";
+  pillBox.appendChild(pillSub);
+  const pillWrap = document.createElement("div");
+  pillWrap.id = "pillList";
+  const PILLS = ["p_juqi","p_pojing","p_peiyuan","p_xisui","p_liaoshang"];
+  let anyPill = false;
+  PILLS.forEach(pk => {
+    if(!S.discovered.includes(pk)) return;
+    anyPill = true;
+    const cnt = (S.pills && S.pills[pk]) || 0;
+    const el = document.createElement("div");
+    el.className = "pillCard";
+    el.innerHTML =
+      "<span class='pDot' style='background:" + OUT[pk].c + ";color:" + OUT[pk].c + "'></span>" +
+      "<div class='pInfo'><div class='pn' style='color:" + OUT[pk].c + "'>" + OUT[pk].n + " × " + cnt + "</div>" +
+      "<div class='pd'>" + OUT[pk].d + "</div></div>" +
+      "<button class='btnUse' " + (cnt <= 0 ? "disabled" : "") + ">" + (pk === "p_xisui" ? "选弟子服用" : "服用") + "</button>";
+    el.querySelector("button").onclick = () => usePill(pk);
+    pillWrap.appendChild(el);
+  });
+  if(!anyPill) pillWrap.innerHTML = "<span style='font-size:11px;color:var(--dim)'>丹炉未开——去合成台探索丹方吧（蒸汽+定气是第一步）。</span>";
+  pillBox.appendChild(pillWrap);
+  list.appendChild(pillBox);
   const tl = document.getElementById("treasureList");
   tl.innerHTML = S.treasures.length ? "" : "<span style='font-size:11px;color:var(--dim)'>尚未炼成宝物——某些化合产物会成为宗门至宝，自动生效。</span>";
   S.treasures.forEach(t => {
